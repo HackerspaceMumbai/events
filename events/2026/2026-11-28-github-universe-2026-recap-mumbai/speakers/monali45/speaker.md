@@ -4,7 +4,6 @@ github: monali45
 sessionTitle: "Safe Agent Sandbox: Securing Autonomous AI Code Execution with Docker"
 additionalSessions:
   - sessionTitle: "From Issue to PR: .NET × GitHub Copilot × Docker Sandboxes Workshop and Mini-Hackathon"
-    coSpeakers: [indcoder]
 ---
 
 # Monali Nayak

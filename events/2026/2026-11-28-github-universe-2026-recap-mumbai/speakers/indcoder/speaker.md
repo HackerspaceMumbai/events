@@ -7,7 +7,6 @@ additionalSessions:
   - sessionTitle: ".NET Conf 2026 Recap: What's New and Why It Matters"
   - sessionTitle: "Building Bethuya: .NET, GitHub Copilot and the Reality of Agentic Development"
   - sessionTitle: "From Issue to PR: .NET × GitHub Copilot × Docker Sandboxes Workshop and Mini-Hackathon"
-    coSpeakers: [monali45]
 ---
 
 # Augustine Correa
