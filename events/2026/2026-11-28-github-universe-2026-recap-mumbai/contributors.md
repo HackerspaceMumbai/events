@@ -33,6 +33,8 @@ This archive celebrates every kind of community contribution, not only talks on 
 Speakers publish their own folders under [speakers/](speakers/). List published sessions here as they land.
 
 - [Augustine Correa](speakers/indcoder/speaker.md)
+- [Monali Nayak](speakers/monali45/speaker.md)
+- [Santosh Yadav](speakers/santoshyadavdev/speaker.md)
 
 ## Community Contributors
 

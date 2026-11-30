@@ -30,12 +30,12 @@ See [agenda.md](agenda.md).
 | Speaker | Session |
 | --- | --- |
 | [Augustine Correa](speakers/indcoder/speaker.md) | GitHub Universe 2026 Recap: What's Next for Developers? |
-| Santosh Yadav | A Brief History of Code Review (And What's Next) |
-| Monali Nayak | Safe Agent Sandbox: Securing Autonomous AI Code Execution with Docker |
+| [Santosh Yadav](speakers/santoshyadavdev/speaker.md) | A Brief History of Code Review (And What's Next) |
+| [Monali Nayak](speakers/monali45/speaker.md) | Safe Agent Sandbox: Securing Autonomous AI Code Execution with Docker |
 | [Augustine Correa](speakers/indcoder/speaker.md) | GitHub Agentic Workflows × Docker Sandboxes: From Coding Agents to Trusted Execution |
 | [Augustine Correa](speakers/indcoder/speaker.md) | .NET Conf 2026 Recap: What's New and Why It Matters |
 | [Augustine Correa](speakers/indcoder/speaker.md) | Building Bethuya: .NET, GitHub Copilot and the Reality of Agentic Development |
-| [Augustine Correa](speakers/indcoder/speaker.md) and Monali Nayak | From Issue to PR: .NET × GitHub Copilot × Docker Sandboxes Workshop and Mini-Hackathon |
+| [Augustine Correa](speakers/indcoder/speaker.md) and [Monali Nayak](speakers/monali45/speaker.md) | From Issue to PR: .NET × GitHub Copilot × Docker Sandboxes Workshop and Mini-Hackathon |
 
 Speakers: add your sessions under [speakers/](speakers/) using your GitHub username as the folder name (`speakers/<your-github-handle>/speaker.md`). Start from the [speaker template](../../../templates/speaker-template.md) and follow the [speaker workflow](../../../CONTRIBUTING.md#speaker-workflow). Your Pull Request may only change `speakers/<your-github-handle>/**`. Put each session's slide, repository, and recording URLs in its frontmatter fields.
 
