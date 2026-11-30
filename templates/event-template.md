@@ -35,7 +35,7 @@ See [agenda.md](agenda.md).
 
 ## Speakers
 
-Speakers add their own folders under [speakers/](speakers/). See [CONTRIBUTING.md](../CONTRIBUTING.md).
+Speakers add their own folders under [speakers/](speakers/), with one or more sessions in each `speaker.md`. See [CONTRIBUTING.md](../CONTRIBUTING.md).
 
 ## Community
 

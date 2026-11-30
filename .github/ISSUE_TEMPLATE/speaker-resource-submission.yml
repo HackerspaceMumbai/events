@@ -7,11 +7,13 @@ body:
     attributes:
       value: |
         Prefer opening a Pull Request that only changes `speakers/<your-github-handle>/**`.
-        Use this issue if you need help or only have links to share.
+        Use this issue if you need help or only have links to share. You can include
+        one or more sessions and share additional resources later.
 
-        **Hackmum publishes from YAML frontmatter only.** Put slides, repository, and recording
-        under `slides:`, `repository:`, and `recording:` in `speaker.md`. Body-only Markdown
-        links (for example `[Download](./deck.pdf)`) will not appear on hackmum.in.
+        Put each session's slides, repository, and recording under its own `slides:`,
+        `repository:`, and `recording:` fields in `speaker.md` frontmatter.
+        Hackmum currently reads only the first, top-level session. Additional sessions
+        are archived but require a website importer update before they can appear there.
   - type: input
     id: event_slug
     attributes:
@@ -29,30 +31,40 @@ body:
   - type: input
     id: session_title
     attributes:
-      label: Session title
+      label: First session title
       placeholder: One Interface, Infinite Agents
     validations:
       required: true
   - type: input
     id: slides
     attributes:
-      label: Slides URL
+      label: First session slides URL
       placeholder: https://speakerdeck.com/...
   - type: input
     id: repository
     attributes:
-      label: Session repository URL
+      label: First session repository URL
       placeholder: https://github.com/...
   - type: input
     id: recording
     attributes:
-      label: Recording URL
+      label: First session recording URL
       placeholder: https://youtube.com/...
+  - type: textarea
+    id: additional_sessions
+    attributes:
+      label: Additional sessions (if any)
+      description: For each additional session, provide its title and any slides, repository, or recording URLs.
+      placeholder: |
+        Session title:
+        Slides URL:
+        Repository URL:
+        Recording URL:
   - type: textarea
     id: notes
     attributes:
       label: Notes
-      description: Abstract, takeaways, or anything else that belongs in speaker.md
+      description: Abstracts, takeaways, or anything else that belongs in speaker.md
   - type: checkboxes
     id: acknowledgements
     attributes:
@@ -60,5 +72,5 @@ body:
       options:
         - label: I understand speaker PRs may only modify speakers/<my-github-handle>/**.
           required: true
-        - label: I will put resource URLs in speaker.md frontmatter (slides / repository / recording), not only in the Markdown body.
+        - label: I will associate each resource URL with its session in speaker.md frontmatter, not only in the Markdown body.
           required: true

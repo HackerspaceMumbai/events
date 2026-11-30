@@ -19,7 +19,7 @@ Create the event, add the agenda, add speakers, then publish.
 
 2. **Add the agenda**
    - Edit `agenda.md` with sessions, times, and rooms as they become public.
-   - Link each session to `speakers/<github-handle>/` once the speaker folder exists.
+   - Link each session to `speakers/<github-handle>/speaker.md` once the speaker folder exists. A speaker may have several sessions in that file.
 
 3. **Add speakers**
    - Speakers should open their own PRs (see below) so merges stay conflict-free.
@@ -34,21 +34,25 @@ Create the event, add the agenda, add speakers, then publish.
 
 ## Speaker workflow
 
-Find the event, create your folder, add resources, submit a PR.
+Find the event, create your folder, add your sessions and resources, then submit a PR. You can add more later.
 
 1. **Find the event** under `events/YYYY/`.
 2. **Create your folder** at `speakers/<your-github-handle>/`.
    - The folder name must match your GitHub username.
    - Copy [templates/speaker-template.md](templates/speaker-template.md) to `speaker.md`.
-3. **Add resources**
-   - Set `slides:`, `repository:`, and/or `recording:` in `speaker.md` **YAML frontmatter** to `https://...` URLs. Hackmum publishes from frontmatter only; body-only Markdown links (for example `[Download](./deck.pdf)`) do not appear on hackmum.in.
+3. **Add your sessions and resources**
+   - Choose a session to put in the top-level `sessionTitle:` field; it does not have to be the first chronologically. Its `slides:`, `repository:`, and `recording:` fields belong to that session.
+   - For each additional session at the same event, add an entry with its own `sessionTitle:` and optional resource URLs to the `additionalSessions:` list. See the [speaker template](templates/speaker-template.md) and [session contract](docs/architecture-and-contracts.md#speaker-session-metadata).
+   - Set resource fields in `speaker.md` **YAML frontmatter** to durable `https://...` URLs; omit links you do not have. Add separate Markdown sections for the sessions' abstracts and takeaways.
+   - For a jointly presented session, each speaker can add it to their own folder using the same session title. Do not edit another speaker's folder.
+   - Hackmum currently reads only the top-level session and its resources; additional sessions are archived but require a website importer update before they can appear there. Body-only Markdown links do not appear automatically.
    - Prefer Speaker Deck / YouTube / GitHub repo URLs. If a PDF must live in git, also set `slides:` to its durable `raw.githubusercontent.com` URL after the file is on `main`.
    - Optional: add the final published speaker card as `card.jpg` (or `card.webp`) and set `card:` in frontmatter. Target ≤ 500 KB (maximum 1 MB).
    - Other local session files belong in `assets/` only when a durable public URL does not exist (≤ 25 MB; CI warns above that size).
    - Do not edit organizer `media/` or shared marketing folders.
 4. **Submit a PR** that modifies **only** `speakers/<your-github-handle>/**`.
    - Do not edit `README.md`, `agenda.md`, `recap.md`, `event.yml`, `contributors.md`, `media/`, or another speaker's folder.
-   - Use the speaker checklist in the PR template — confirm frontmatter resource URLs are set before requesting review.
+   - Use the speaker checklist in the PR template — confirm each resource URL is attached to the right session before requesting review.
 
 CI enforces this contract so maintainers can merge many speaker submissions without conflicts.
 

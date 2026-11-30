@@ -47,7 +47,8 @@ events/
         │   └── banner.jpg
         ├── speakers/
         │   └── <github-handle>/
-        │       ├── speaker.md
+        │       ├── speaker.md  # one or more sessions
+        │       ├── assets/
         │       └── card.jpg
         └── resources/
 ```
