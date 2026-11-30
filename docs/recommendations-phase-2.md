@@ -1,5 +1,7 @@
 # Phase 2 Recommendations
 
+> Historical assessment: current-state statements below reflect the original Phase 2 review. Recommendations have been updated where needed for the current [speaker session contract](architecture-and-contracts.md#speaker-session-metadata).
+
 ## Executive Summary
 
 Phase 1 delivered a coherent archive foundation: folder taxonomy, `event.yml` contracts, JSON Schema, templates, speaker path CI, CODEOWNERS, issue/PR forms, and boundary docs for Hackmum and Bethuya.
@@ -351,7 +353,7 @@ P1
 Extend `validate_event_metadata.py` (same workflow):
 
 1. When `status` is `completed`, emit errors (or start as warnings for one release, then errors) if any of `README.md`, `agenda.md`, `recap.md`, `contributors.md` is missing beside `event.yml`.
-2. When `resourcesAvailable` is `true`, warn (then later fail) if no `speakers/*/speaker.md` contains a non-empty `slides`, `repository`, or `recording` frontmatter URL and no files exist under `resources/`.
+2. When `resourcesAvailable` is `true`, warn (then later fail) if no `speakers/*/speaker.md` contains a non-empty `slides`, `repository`, or `recording` URL in either the first session or an `additionalSessions` entry, and no files exist under `resources/`.
 3. Keep 25 MB as warning unless abuse appears; document the policy remains soft.
 
 Do not require binaries in git; prefer links.
@@ -388,7 +390,8 @@ Add a focused check to the existing validate workflow (or a small sibling script
 2. Require `name`, `sessionTitle`, and `github`.
 3. Require `github` to equal the parent folder name (case rules as documented).
 4. If `slides` / `repository` / `recording` / `linkedin` are present and non-empty, require `http://` or `https://` prefixes (same heuristic as event URIs today).
-5. Fail the job on violations.
+5. Also validate each `additionalSessions` entry and its resource URLs; see the current [speaker session contract](architecture-and-contracts.md#speaker-session-metadata).
+6. Fail the job on violations.
 
 Do not replace the speaker path contract workflow.
 

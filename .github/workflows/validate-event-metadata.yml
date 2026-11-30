@@ -34,7 +34,7 @@ jobs:
       - name: Install PyYAML
         run: pip install --quiet pyyaml
 
-      - name: Speaker-root layout unit tests
+      - name: Event and speaker validation unit tests
         working-directory: .github/scripts
         run: python -m unittest test_validate_event_metadata.py -v
 

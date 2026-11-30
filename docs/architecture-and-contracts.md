@@ -18,9 +18,9 @@ Supports Pull Requests, reviews, and community ownership.
 
 ### Hackmum.in
 
-Public presentation layer. It should consume `event.yml` and the markdown artifacts in each event folder to display past events, speakers, resources, recaps, gallery links, and relative visual asset paths (`assets.cover`, speaker `card`).
+Public presentation layer. Past-event pages consume event metadata and speaker resources from this archive. The website currently reads only the first session in each speaker file; see [Hackmum consumption](#hackmum-consumption).
 
-This repository does not generate website pages. See [Future Hackmum consumption](#future-hackmum-consumption).
+This repository does not generate website pages.
 
 ### Bethuya
 
@@ -111,9 +111,37 @@ Workflow: [`.github/workflows/verify-speaker-pr.yml`](../.github/workflows/verif
   - Author association is `OWNER`, `MEMBER`, or `COLLABORATOR` (org members and write collaborators)
   - Author username is listed as an `@handle` in [`.github/CODEOWNERS`](../.github/CODEOWNERS) (org-only entries like `@HackerspaceMumbai` do not match individual logins)
 
+## Speaker session metadata
+
+Each speaker has one `speakers/<github-handle>/speaker.md` per event and can list one or more sessions in it. The first session uses the existing top-level fields; further sessions use `additionalSessions`, so existing single-session records remain valid.
+
+```yaml
+---
+name: Example Speaker
+github: example
+sessionTitle: "First session"
+slides: https://example.com/first-slides
+repository: https://github.com/example/first-session
+additionalSessions:
+  - sessionTitle: "Second session"
+    slides: https://example.com/second-slides
+  - sessionTitle: "Workshop"
+    recording: https://example.com/workshop
+---
+```
+
+- The top-level `sessionTitle` and optional `slides`, `repository`, and `recording` belong to the first session only.
+- Speakers may choose which session is first; the order need not match the agenda.
+- `additionalSessions` is an optional list; each entry has its own non-empty `sessionTitle` and optional `slides`, `repository`, and `recording` HTTPS URLs. Omit resource fields that are not available.
+- Use a separate Markdown section for each session's abstract and takeaways. Store any local session files under the speaker's `assets/`.
+- For a jointly presented session, each speaker can include the same session title and their own resource links in their own file; the speaker PR path contract still applies.
+- CI validates frontmatter syntax, the first session title, and the structure, titles, and resource URLs of additional sessions. Existing top-level resource fields are not newly restricted.
+
+Hackmum currently reads the top-level session and its resources, not `additionalSessions`. Additional sessions are preserved in the archive but need a website importer update before they can appear there. Body-only links are not automatically published.
+
 ## Resource policy
 
-Prefer durable public links over binaries:
+Prefer durable public links over binaries. Use these fields at the top level for the first session and inside the corresponding `additionalSessions` entry for each subsequent session:
 
 ```yaml
 slides: https://speakerdeck.com/...
@@ -123,7 +151,8 @@ recording: https://youtube.com/...
 
 Allow local files only when a public host is not available. Put them under
 `speakers/<github-handle>/assets/` (for example `assets/slides.pdf`), not beside
-`speaker.md`. At the speaker folder root, CI allows only `speaker.md`, optional
+`speaker.md`. Use distinct names or subfolders for files from different sessions.
+At the speaker folder root, CI allows only `speaker.md`, optional
 `card.jpg` / `card.webp`, optional `readme.md`, and `.gitkeep`. CI fails when
 session binaries (PDF, PPTX, ZIP, video, and similar) or any other file are
 placed at the speaker root.
@@ -189,7 +218,8 @@ media/
 
 ```text
 speakers/<github-handle>/
-├── speaker.md
+├── speaker.md    # profile and all of this speaker's sessions at the event
+├── assets/       # optional session files
 ├── card.jpg      # optional, strongly encouraged
 ├── readme.md     # optional
 └── .gitkeep      # optional placeholder
@@ -260,6 +290,7 @@ events/YYYY/YYYY-MM-DD-event-slug/
 ├── speakers/
 │   └── <github-handle>/
 │       ├── speaker.md
+│       ├── assets/
 │       └── card.jpg
 ├── resources/
 └── community/
@@ -307,12 +338,14 @@ CI does not yet enforce this contract (unlike the Speaker PR contract). A future
 
 Community photos, notes, stories, highlights, and social contributions under `community/` are first-class event artifacts alongside speakers and resources. See [Community contributions](community-contributions.md).
 
-## Future Hackmum consumption
+## Hackmum consumption
 
-Hackmum may later:
+Hackmum's [archive integration](https://github.com/HackerspaceMumbai/blog/blob/main/docs/events-archive-sync.md) reads event metadata and top-level speaker resource fields from this repository. It does not yet read `additionalSessions`; supporting those entries requires a change in the separate website repository. Archive changes do not by themselves deploy the production website.
+
+Possible future consumption includes:
 
 - Walk `events/**/event.yml`
-- Render event pages from `README.md`, `agenda.md`, `recap.md`, and `speakers/*/speaker.md`
+- Render additional event content from `README.md`, `agenda.md`, `recap.md`, and `speakers/*/speaker.md`
 - Surface resource links and gallery URLs
 - Resolve relative `assets.cover` / `assets.banner` from `event.yml` and `card` from speaker frontmatter for static-site and CDN-friendly image URLs
 - Feature community stories from `community/stories/`
@@ -321,6 +354,4 @@ Hackmum may later:
 - Enhance event recaps with attendee notes and perspective from `community/notes/`
 - Surface community social links from `community/social/`
 
-**Status: documented only. Do not implement website consumption from this repository.**
-
-The notify workflow [`.github/workflows/notify-website-sync.yml`](../.github/workflows/notify-website-sync.yml) is a stub. It no-ops until `HACKMUM_SYNC_WEBHOOK` is configured. No website integration is implemented in this repository.
+Website ingestion is implemented in the separate website repository, not here. The notify workflow [`.github/workflows/notify-website-sync.yml`](../.github/workflows/notify-website-sync.yml) no-ops until `HACKMUM_SYNC_WEBHOOK` is configured.

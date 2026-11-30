@@ -12,6 +12,6 @@ Community-hosted talks, live demos, and hands-on workshops around the GitHub Cop
 | 11:00 | [You Shouldn't Prompt GitHub Copilot Agent, You Should Make a System to Prompt Itself](speakers/zpratikpathak/speaker.md) | [Pratik Pathak](speakers/zpratikpathak/) |
 | 12:30 | [Your Server-Rendered App Doesn't Know Who It's Talking To](speakers/anshul2209/speaker.md) | [Anshul Bansal](speakers/anshul2209/) |
 
-Speakers: link your row to `speakers/<your-github-handle>/speaker.md` when you submit resources.
+Organizers: link each session row to `speakers/<github-handle>/speaker.md` when the speaker submits resources.
 
 This agenda is a living document. Open a community or organizer Pull Request to fill times and titles. Speakers should not edit this file; CI will reject those PRs.

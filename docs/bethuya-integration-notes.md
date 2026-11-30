@@ -36,7 +36,7 @@ Bethuya already knows title, date, venue, and series. A future job could fill re
 
 ### Auto-request speaker resources
 
-After a session is confirmed, Bethuya could open a GitHub issue from [`.github/ISSUE_TEMPLATE/speaker-resource-submission.yml`](../.github/ISSUE_TEMPLATE/speaker-resource-submission.yml) or comment on a tracking issue asking the speaker to add `speakers/<handle>/`.
+After sessions are confirmed, Bethuya could open a GitHub issue from [`.github/ISSUE_TEMPLATE/speaker-resource-submission.yml`](../.github/ISSUE_TEMPLATE/speaker-resource-submission.yml) or comment on a tracking issue asking each speaker to add `speakers/<handle>/`. A speaker's single `speaker.md` can contain one or more sessions for the event.
 
 Speakers would still submit their own PRs so the speaker path contract remains conflict-free.
 

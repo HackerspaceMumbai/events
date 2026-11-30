@@ -31,7 +31,7 @@ See [agenda.md](agenda.md). Session details welcome community updates.
 | Pratik Pathak | You Shouldn't Prompt GitHub Copilot Agent, You Should Make a System to Prompt Itself | [speakers/zpratikpathak/](speakers/zpratikpathak/) |
 | Anshul Bansal | Your Server-Rendered App Doesn't Know Who It's Talking To | [speakers/anshul2209/](speakers/anshul2209/) |
 
-Add your session under [speakers/](speakers/) using your GitHub username as the folder name. See the [speaker workflow](../../../CONTRIBUTING.md#speaker-workflow).
+Add all your sessions under [speakers/](speakers/) using your GitHub username as the folder name. See the [speaker workflow](../../../CONTRIBUTING.md#speaker-workflow).
 
 ## Official media
 

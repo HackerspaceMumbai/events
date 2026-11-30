@@ -1,30 +1,42 @@
 ---
 name: Anas Khan
+# Choose which session uses the existing top-level fields; it need not be first chronologically.
 sessionTitle: One Interface, Infinite Agents
 github: anxkhn
 # card: card.jpg
 linkedin: https://www.linkedin.com/in/example
-# Required for hackmum.in — https URLs in these fields (body links alone are not enough):
+# Replace example URLs with your own, or omit fields without a resource.
 slides: https://speakerdeck.com/example
 repository: https://github.com/example/session
 recording: https://youtube.com/watch?v=example
+# If you presented more sessions, uncomment and repeat an entry for each one:
+# additionalSessions:
+#   - sessionTitle: "Another session title"
+#     slides: https://speakerdeck.com/example-second-session
+#     repository: https://github.com/example/second-session
+#     recording: https://youtube.com/watch?v=example-second-session
 ---
 
-# One Interface, Infinite Agents
+# Anas Khan
 
 > Copy this file to `events/YYYY/<event>/speakers/<your-github-handle>/speaker.md`.
 > The folder name must match your GitHub username.
 > Your Pull Request may only change `speakers/<your-github-handle>/**`.
+> Keep your sessions for this event in this one file; you can add resources later.
 
-## Abstract
+## One Interface, Infinite Agents
+
+### Abstract
 
 What the session covers, in a few sentences.
 
-## Key Takeaways
+### Key Takeaways
 
 - Takeaway one
 - Takeaway two
 - Takeaway three
+
+Add a separate heading, abstract, and takeaways for each additional session.
 
 ## Speaker card
 
@@ -37,7 +49,9 @@ Optional but strongly encouraged: add the **final published** promotional card a
 
 ## Resources
 
-**Required for hackmum.in:** put durable `https://` URLs in the YAML frontmatter fields `slides`, `repository`, and/or `recording`. Hackmum reads those fields only — Markdown body links are not published automatically.
+Put each session's durable `https://` URLs in its own YAML frontmatter fields `slides`, `repository`, and/or `recording`. The top-level fields belong to the first session; use a separate `additionalSessions` entry for each other session. Omit any resource fields you do not have.
+
+Hackmum currently reads only the top-level session and its resources. Additional sessions are preserved in the archive, but will not appear automatically on the website until its importer is updated. Markdown body links are not published automatically.
 
 Prefer public hosts over binaries:
 
@@ -45,4 +59,4 @@ Prefer public hosts over binaries:
 - Code: session repository URL in `repository:`
 - Recording: YouTube or other public URL in `recording:`
 
-If a session file must live in git, put it under `assets/` (for example `assets/slides.pdf`), keep it at or below 25 MB, **and** still set `slides:` to a durable URL (Speaker Deck, or the file's `https://raw.githubusercontent.com/HackerspaceMumbai/events/main/...` URL after merge). Do not leave session binaries loose beside `speaker.md` except for the optional speaker `card`.
+If a session file must live in git, put it under `assets/` (for example `assets/slides.pdf`), keep it at or below 25 MB, **and** still set that session's `slides:` to a durable URL (Speaker Deck, or the file's `https://raw.githubusercontent.com/HackerspaceMumbai/events/main/...` URL after merge). Do not leave session binaries loose beside `speaker.md` except for the optional speaker `card`.

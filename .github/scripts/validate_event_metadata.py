@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Validate events/**/event.yml against the archive contract."""
+"""Validate event metadata and speaker sessions against the archive contract."""
 
 from __future__ import annotations
 
@@ -10,6 +10,7 @@ import re
 import sys
 from pathlib import Path
 from typing import Any
+from urllib.parse import urlsplit
 
 import yaml
 
@@ -295,6 +296,73 @@ def validate_speaker_session_layout(events_root: Path) -> list[str]:
     return errors
 
 
+def is_https_url(value: object) -> bool:
+    if not isinstance(value, str) or any(char.isspace() for char in value):
+        return False
+    try:
+        url = urlsplit(value)
+        return (
+            url.scheme == "https"
+            and bool(url.hostname)
+            and url.username is None
+            and url.password is None
+            and (url.port is None or 1 <= url.port <= 65535)
+        )
+    except ValueError:
+        return False
+
+
+def validate_speaker_sessions(path: Path) -> list[str]:
+    """Validate the first session and any additional sessions in speaker frontmatter."""
+    rel = path.as_posix()
+    lines = path.read_text(encoding="utf-8-sig").splitlines()
+    if not lines or lines[0] != "---":
+        return [f"{rel}: speaker.md must start with YAML frontmatter (`---`)"]
+
+    end = next((index for index, line in enumerate(lines[1:], 1) if line.rstrip() == "---"), None)
+    if end is None:
+        return [f"{rel}: speaker.md frontmatter must end with `---`"]
+
+    try:
+        data = yaml.safe_load("\n".join(lines[1:end]))
+    except yaml.YAMLError as exc:
+        return [f"{rel}: invalid speaker frontmatter YAML: {exc}"]
+    if not isinstance(data, dict):
+        return [f"{rel}: speaker frontmatter must be a mapping"]
+
+    errors: list[str] = []
+    if not is_nonempty_string(data.get("sessionTitle")):
+        errors.append(f"{rel}: `sessionTitle` for the first session must be a non-empty string")
+
+    if "additionalSessions" not in data:
+        return errors
+    sessions = data["additionalSessions"]
+    if not isinstance(sessions, list):
+        errors.append(f"{rel}: `additionalSessions` must be a list")
+        return errors
+
+    for index, session in enumerate(sessions, 1):
+        field = f"additionalSessions entry {index}"
+        if not isinstance(session, dict):
+            errors.append(f"{rel}: `{field}` must be a mapping")
+            continue
+        if not is_nonempty_string(session.get("sessionTitle")):
+            errors.append(f"{rel}: `{field}` must have a non-empty `sessionTitle`")
+        for resource in ("slides", "repository", "recording"):
+            value = session.get(resource)
+            if value not in (None, "") and not is_https_url(value):
+                errors.append(f"{rel}: `{field}` field `{resource}` must be an https URL")
+    return errors
+
+
+def validate_all_speaker_sessions(events_root: Path) -> list[str]:
+    errors: list[str] = []
+    for path in sorted(events_root.glob("**/speakers/*/speaker.md")):
+        if not path.parent.name.startswith(".") and path.is_file():
+            errors.extend(validate_speaker_sessions(path))
+    return errors
+
+
 def collect_event_files(events_root: Path) -> list[Path]:
     return sorted(events_root.rglob("event.yml"))
 
@@ -337,6 +405,7 @@ def main() -> int:
         errors.extend(validate_event(path, events_root))
 
     errors.extend(validate_speaker_session_layout(events_root))
+    errors.extend(validate_all_speaker_sessions(events_root))
 
     changed_raw = args.changed_files
     if args.changed_files_from is not None:
