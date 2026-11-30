@@ -10,5 +10,9 @@ venue: Microsoft Mumbai
 website: https://hackmum.in
 eventPage: https://hackmum.in/blog/github-universe-2026-recap-mumbai/
 resourcesAvailable: false
-status: upcoming
+status: completed
+timezone: Asia/Kolkata
+startTime: "10:00"
+hashtags:
+  - mumtechup
 description: A Mumbai Technology Meetup (#mumtechup) gathering featuring GitHub Universe '26 Recap, .NET Conf 2026 Local, and Docker Meetup.

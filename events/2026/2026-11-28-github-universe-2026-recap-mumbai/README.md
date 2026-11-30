@@ -1,15 +1,62 @@
 # GitHub Universe '26 Recap x .NET Conf 2026 Local x Docker Meetup | Mumbai
 
-Hackerspace Mumbai is organizing a Mumbai Technology Meetup (#mumtechup)
-gathering featuring GitHub Universe '26 Recap, .NET Conf 2026 Local, and
-Docker Meetup.
+A Mumbai Technology Meetup (#mumtechup) gathering featuring GitHub Universe '26 Recap, .NET Conf 2026 Local, and Docker Meetup, followed by a hands-on workshop and mini-hackathon.
 
-- **Date:** Saturday, 28 November 2026
-- **Venue:** Microsoft Mumbai
-- **Organizer:** Hackerspace Mumbai
-- **Status:** Upcoming
+> Events are moments. Communities are journeys.
 
-[Register via Hackerspace Mumbai](https://hackmum.in). Registration requires
-approval; final timings will be shared with approved attendees.
+| | |
+| --- | --- |
+| **Date** | Saturday, 28 November 2026 |
+| **Time** | 10:00 AM IST |
+| **Venue** | Microsoft Mumbai, Santacruz East |
+| **City** | Mumbai, India |
+| **Type** | meetup |
+| **Organizer** | Hackerspace Mumbai |
+| **Supported by** | Docker, CodeRabbit |
+| **Website** | https://hackmum.in |
+| **Hashtags** | `#mumtechup` |
+| **Status** | Completed |
+
+This folder is the public archive for the 28 November 2026 gathering. Registrations and attendee operations live in Bethuya, not here.
 
 [Event announcement](https://hackmum.in/blog/github-universe-2026-recap-mumbai/)
+
+## Agenda
+
+See [agenda.md](agenda.md).
+
+## Speakers
+
+| Speaker | Session |
+| --- | --- |
+| Augustine Correa | GitHub Universe 2026 Recap: What's Next for Developers? |
+| Santosh Yadav | A Brief History of Code Review (And What's Next) |
+| Monali Nayak | Safe Agent Sandbox: Securing Autonomous AI Code Execution with Docker |
+| Augustine Correa | GitHub Agentic Workflows × Docker Sandboxes: From Coding Agents to Trusted Execution |
+| Augustine Correa | .NET Conf 2026 Recap: What's New and Why It Matters |
+| Augustine Correa | Building Bethuya: .NET, GitHub Copilot and the Reality of Agentic Development |
+| Augustine Correa and Monali Nayak | From Issue to PR: .NET × GitHub Copilot × Docker Sandboxes Workshop and Mini-Hackathon |
+
+Speakers: add your session under [speakers/](speakers/) using your GitHub username as the folder name (`speakers/<your-github-handle>/speaker.md`). Start from the [speaker template](../../../templates/speaker-template.md) and follow the [speaker workflow](../../../CONTRIBUTING.md#speaker-workflow). Your Pull Request may only change `speakers/<your-github-handle>/**`. Put slide, repository, and recording URLs in the `speaker.md` frontmatter so they appear on hackmum.in.
+
+## Official media
+
+Official event photos, videos, and Hackerspace Mumbai social content are archived under [media/](media/), maintained only by organizers and volunteers. Speaker-owned recordings and other speaker artifacts belong under [speakers/](speakers/); attendee and community perspectives belong under [community/](community/).
+
+## Community
+
+Attendees contribute photos, notes, stories, highlights, and social links under [community/](community/). See [Community contributions](../../../docs/community-contributions.md) and the [community workflow](../../../CONTRIBUTING.md#community-workflow).
+
+Already shared publicly? Links to LinkedIn posts, X/Twitter threads, blogs, videos, and public photo albums are welcome — no file uploads required.
+
+## Recap
+
+See [recap.md](recap.md).
+
+## Contributors
+
+See [contributors.md](contributors.md). Organizers, volunteers, speakers, and community contributors (photos, notes, stories, highlights, social) belong there.
+
+## Resources
+
+Prefer public links. Local files belong in [resources/](resources/) only when a durable URL does not exist (25 MB maximum).
