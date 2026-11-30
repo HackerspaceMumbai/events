@@ -51,7 +51,7 @@ DATE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 TIME = re.compile(r"^\d{2}:\d{2}$")
 MAX_BYTES = 25 * 1024 * 1024
 # GitHub usernames: 1-39 alphanumerics or single hyphens, not starting or ending with a hyphen.
-GITHUB_HANDLE = re.compile(r"^[A-Za-z0-9](?:[A-Za-z0-9]|-(?=[A-Za-z0-9])){0,38}$")
+GITHUB_HANDLE = re.compile(r"[A-Za-z0-9](?:[A-Za-z0-9]|-(?=[A-Za-z0-9])){0,38}")
 MARKDOWN_LINK = re.compile(r"\[([^\]]*)\]\([^)]*\)")
 
 # Session binaries must live under speakers/<handle>/assets/, not beside speaker.md.
@@ -86,6 +86,14 @@ SPEAKER_ROOT_ALLOWLIST_HINT = (
 
 def repo_root() -> Path:
     return Path(__file__).resolve().parents[2]
+
+
+def escape_workflow_data(value: str) -> str:
+    return value.replace("%", "%25").replace("\r", "%0D").replace("\n", "%0A")
+
+
+def escape_workflow_property(value: str) -> str:
+    return escape_workflow_data(value).replace(":", "%3A").replace(",", "%2C")
 
 
 def load_yaml(path: Path) -> tuple[Any | None, str | None]:
@@ -266,7 +274,7 @@ def warn_large_files(root: Path, files: list[Path] | None) -> int:
         if size > MAX_BYTES:
             rel = path.as_posix()
             mb = size / (1024 * 1024)
-            print(f"::warning file={rel}::File is {mb:.1f} MB; prefer links over binaries above 25 MB")
+            print(f"::warning file={escape_workflow_property(str(rel))}::File is {mb:.1f} MB; prefer links over binaries above 25 MB")
             warnings += 1
     return warnings
 
@@ -364,7 +372,7 @@ def validate_co_speakers(rel: str, label: str, session: dict[str, Any], own_hand
     errors: list[str] = []
     seen: set[str] = set()
     for handle in co_speakers:
-        if not (isinstance(handle, str) and GITHUB_HANDLE.match(handle)):
+        if not (isinstance(handle, str) and GITHUB_HANDLE.fullmatch(handle)):
             errors.append(
                 f"{rel}: `{label}` field `coSpeakers` entry `{handle}` must be a GitHub username "
                 "(letters, digits, single hyphens; no `@`)"
@@ -451,7 +459,7 @@ def load_speaker_record(path: Path) -> SpeakerRecord | None:
             continue
         raw_co = session.get("coSpeakers")
         co = (
-            [handle for handle in raw_co if isinstance(handle, str) and GITHUB_HANDLE.match(handle)]
+            [handle for handle in raw_co if isinstance(handle, str) and GITHUB_HANDLE.fullmatch(handle)]
             if isinstance(raw_co, list)
             else []
         )
@@ -509,14 +517,16 @@ def co_speaker_warnings(
             is_target = resolved_targets is None or record.path.resolve() in resolved_targets
             if not is_target:
                 continue
+            summary_by_title = {
+                key: (title, {co.casefold(): co for co in co_speakers})
+                for title, key, co_speakers in record.sessions
+            }
             for title, key, co_speakers in record.sessions:
                 if agenda is not None and not title_in_agenda(key, agenda):
                     warnings.append(
                         (record.path, f"sessionTitle `{title}` was not found in this event's agenda.md; "
                          "check the title matches the agenda exactly (organizers update agenda.md)")
                     )
-                if co_speakers:
-                    summary.append((record.path, title, co_speakers))
                 for co in co_speakers:
                     other = records.get(co.casefold())
                     if other is None:
@@ -551,8 +561,6 @@ def co_speaker_warnings(
                              f"not `{title}`; use the exact same title in both files")
                         )
 
-            if resolved_targets is None:
-                continue
             # Incoming links: another speaker names this target as a co-speaker.
             own_titles = {session[1]: session for session in record.sessions}
             for other in records.values():
@@ -562,6 +570,10 @@ def co_speaker_warnings(
                     if record.handle.casefold() not in (handle.casefold() for handle in co_speakers):
                         continue
                     mine = own_titles.get(key)
+                    if mine is not None:
+                        summary_by_title[key][1].setdefault(other.handle.casefold(), other.handle)
+                    if resolved_targets is None:
+                        continue
                     if mine is None:
                         suggestion = closest_title(title, [session[0] for session in record.sessions])
                         hint = f"; your file has `{suggestion}`" if suggestion else ""
@@ -581,6 +593,9 @@ def co_speaker_warnings(
                                 (record.path, f"`{other.handle}` titles your shared session `{title}`, "
                                  f"but your file has `{mine[0]}`; use the exact same title in both files")
                             )
+            for title, co_speakers in summary_by_title.values():
+                if co_speakers:
+                    summary.append((record.path, title, list(co_speakers.values())))
     return warnings, summary
 
 
@@ -606,7 +621,7 @@ def write_co_speaker_summary(rows: list[tuple[Path, str, list[str]]], root: Path
     ]
     for path, title, co_speakers in rows:
         cc = " ".join(f"@{handle}" for handle in co_speakers)
-        safe_title = title.replace("|", "\\|")
+        safe_title = " ".join(title.split()).replace("|", "\\|")
         lines.append(f"| `{display_path(path, root)}` | {safe_title} | {cc} |")
     with open(summary_path, "a", encoding="utf-8") as handle:
         handle.write("\n".join(lines) + "\n")
@@ -678,13 +693,14 @@ def main() -> int:
 
     co_warnings, summary_rows = co_speaker_warnings(events_root, targets)
     for path, message in co_warnings:
-        print(f"::warning file={display_path(path, root)}::{message}")
+        file = escape_workflow_property(display_path(path, root))
+        print(f"::warning file={file}::{escape_workflow_data(message)}")
     write_co_speaker_summary(summary_rows, root)
 
     if errors:
         print("Event metadata validation failed:\n", file=sys.stderr)
         for error in errors:
-            print(f" - {error}", file=sys.stderr)
+            print(f" - {escape_workflow_data(error)}", file=sys.stderr)
         return 1
 
     print(f"Validated {len(event_files)} event.yml file(s).")

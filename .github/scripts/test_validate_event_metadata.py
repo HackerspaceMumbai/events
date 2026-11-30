@@ -12,6 +12,7 @@ from pathlib import Path
 
 from validate_event_metadata import (
     co_speaker_warnings,
+    load_speaker_record,
     validate_speaker_session_layout,
     validate_speaker_sessions,
 )
@@ -189,6 +190,15 @@ class CoSpeakerFieldTests(unittest.TestCase):
         self.assertTrue(any("must not list yourself" in error for error in errors), errors)
         self.assertTrue(any("more than once" in error for error in errors), errors)
 
+    def test_handles_with_trailing_newlines_are_invalid_and_not_loaded(self) -> None:
+        errors = self.errors_for(
+            'sessionTitle: Talk\ncoSpeakers: [bob, "bob\\n", "alice\\n"]'
+        )
+        self.assertEqual(sum("must be a GitHub username" in error for error in errors), 2, errors)
+        record = load_speaker_record(self.speaker_file)
+        self.assertIsNotNone(record)
+        self.assertEqual(record.sessions[0][2], ["bob"])
+
     def test_duplicate_session_titles_are_rejected(self) -> None:
         errors = self.errors_for(
             "sessionTitle: My  Talk\nadditionalSessions:\n  - sessionTitle: my talk"
@@ -278,6 +288,17 @@ class CoSpeakerWarningTests(unittest.TestCase):
         bob = self.speaker("bob", "sessionTitle: Pair Talk")
         self.assertTrue(any("does not list `alice`" in message for message in self.messages({alice})))
         self.assertTrue(any("add `alice`" in message for message in self.messages({bob})))
+        self.assertEqual(co_speaker_warnings(self.events_root, {bob})[1], [(bob, "Pair Talk", ["alice"])])
+
+    def test_summary_includes_incoming_and_outgoing_co_speakers_once(self) -> None:
+        self.speaker("alice", "sessionTitle: Pair Talk\ncoSpeakers: [bob]")
+        bob = self.speaker("bob", "sessionTitle: Pair Talk\ncoSpeakers: [carol]")
+        self.speaker("carol", "sessionTitle: Pair Talk\ncoSpeakers: [bob]")
+        _, summary = co_speaker_warnings(self.events_root, {bob})
+        self.assertEqual(len(summary), 1, summary)
+        self.assertEqual(summary[0][:2], (bob, "Pair Talk"))
+        self.assertEqual(set(summary[0][2]), {"alice", "carol"})
+        self.assertEqual(len(summary[0][2]), 2)
 
     def test_near_identical_title_suggests_exact_title(self) -> None:
         self.speaker("alice", "sessionTitle: Pair Talk\ncoSpeakers: [bob]")
@@ -307,6 +328,40 @@ class CoSpeakerWarningTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn("::warning file=events/2026/2026-01-01-sample/speakers/alice/speaker.md::", result.stdout)
         self.assertIn("@bob", summary.read_text(encoding="utf-8"))
+
+    def test_multiline_titles_are_safe_in_annotations_and_summary(self) -> None:
+        self.speaker(
+            "alice,review",
+            "sessionTitle: |-\n  Pair Talk | 100%\n  ::error::injected\ncoSpeakers: [bob]",
+        )
+        summary = self._tmpdir / "summary.md"
+        script = Path(__file__).with_name("validate_event_metadata.py")
+        result = subprocess.run(
+            [sys.executable, str(script), "--root", str(self._tmpdir)],
+            capture_output=True,
+            text=True,
+            check=False,
+            env={**os.environ, "GITHUB_STEP_SUMMARY": str(summary)},
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("alice%2Creview/speaker.md", result.stdout)
+        self.assertIn("100%25%0A::error::injected", result.stdout)
+        self.assertFalse(any(line.startswith("::error::") for line in result.stdout.splitlines()))
+        rows = summary.read_text(encoding="utf-8").splitlines()
+        self.assertTrue(any(r"Pair Talk \| 100% ::error::injected | @bob |" in row for row in rows), rows)
+
+    def test_multiline_invalid_handle_is_safe_in_error_output(self) -> None:
+        self.speaker("alice", 'sessionTitle: Pair Talk\ncoSpeakers: ["bob\\n::error::injected"]')
+        script = Path(__file__).with_name("validate_event_metadata.py")
+        result = subprocess.run(
+            [sys.executable, str(script), "--root", str(self._tmpdir)],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("bob%0A::error::injected", result.stderr)
+        self.assertFalse(any(line.startswith("::error::") for line in result.stderr.splitlines()))
 
 
 if __name__ == "__main__":
