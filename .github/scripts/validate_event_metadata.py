@@ -5,9 +5,11 @@ from __future__ import annotations
 
 import argparse
 import datetime as dt
+import difflib
 import os
 import re
 import sys
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 from urllib.parse import urlsplit
@@ -48,6 +50,9 @@ SLUG = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
 DATE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 TIME = re.compile(r"^\d{2}:\d{2}$")
 MAX_BYTES = 25 * 1024 * 1024
+# GitHub usernames: 1-39 alphanumerics or single hyphens, not starting or ending with a hyphen.
+GITHUB_HANDLE = re.compile(r"^[A-Za-z0-9](?:[A-Za-z0-9]|-(?=[A-Za-z0-9])){0,38}$")
+MARKDOWN_LINK = re.compile(r"\[([^\]]*)\]\([^)]*\)")
 
 # Session binaries must live under speakers/<handle>/assets/, not beside speaker.md.
 SESSION_BINARY_SUFFIXES = {
@@ -312,36 +317,88 @@ def is_https_url(value: object) -> bool:
         return False
 
 
-def validate_speaker_sessions(path: Path) -> list[str]:
-    """Validate the first session and any additional sessions in speaker frontmatter."""
-    rel = path.as_posix()
+def normalize_title(value: str) -> str:
+    """Compare session titles case-insensitively and ignoring whitespace differences."""
+    return " ".join(value.split()).casefold()
+
+
+def load_speaker_frontmatter(path: Path) -> tuple[dict[str, Any] | None, str | None]:
+    """Return parsed speaker frontmatter, or an error message without the path prefix."""
     lines = path.read_text(encoding="utf-8-sig").splitlines()
     if not lines or lines[0] != "---":
-        return [f"{rel}: speaker.md must start with YAML frontmatter (`---`)"]
+        return None, "speaker.md must start with YAML frontmatter (`---`)"
 
     end = next((index for index, line in enumerate(lines[1:], 1) if line.rstrip() == "---"), None)
     if end is None:
-        return [f"{rel}: speaker.md frontmatter must end with `---`"]
+        return None, "speaker.md frontmatter must end with `---`"
 
     try:
         data = yaml.safe_load("\n".join(lines[1:end]))
     except yaml.YAMLError as exc:
-        return [f"{rel}: invalid speaker frontmatter YAML: {exc}"]
+        return None, f"invalid speaker frontmatter YAML: {exc}"
     if not isinstance(data, dict):
-        return [f"{rel}: speaker frontmatter must be a mapping"]
+        return None, "speaker frontmatter must be a mapping"
+    return data, None
+
+
+def speaker_session_entries(data: dict[str, Any]) -> list[tuple[str, dict[str, Any]]]:
+    """List (label, session) pairs: the top-level first session, then mapping entries of additionalSessions."""
+    entries: list[tuple[str, dict[str, Any]]] = [("first session", data)]
+    sessions = data.get("additionalSessions")
+    if isinstance(sessions, list):
+        for index, session in enumerate(sessions, 1):
+            if isinstance(session, dict):
+                entries.append((f"additionalSessions entry {index}", session))
+    return entries
+
+
+def validate_co_speakers(rel: str, label: str, session: dict[str, Any], own_handle: str) -> list[str]:
+    """Validate one session's optional `coSpeakers` list of GitHub handles."""
+    if "coSpeakers" not in session or session["coSpeakers"] is None:
+        return []
+    co_speakers = session["coSpeakers"]
+    if not isinstance(co_speakers, list):
+        return [f"{rel}: `{label}` field `coSpeakers` must be a list of GitHub usernames"]
+
+    errors: list[str] = []
+    seen: set[str] = set()
+    for handle in co_speakers:
+        if not (isinstance(handle, str) and GITHUB_HANDLE.match(handle)):
+            errors.append(
+                f"{rel}: `{label}` field `coSpeakers` entry `{handle}` must be a GitHub username "
+                "(letters, digits, single hyphens; no `@`)"
+            )
+            continue
+        key = handle.casefold()
+        if key == own_handle.casefold():
+            errors.append(
+                f"{rel}: `{label}` field `coSpeakers` must not list yourself (`{handle}`); "
+                "list only the other presenters"
+            )
+        elif key in seen:
+            errors.append(f"{rel}: `{label}` field `coSpeakers` lists `{handle}` more than once")
+        seen.add(key)
+    return errors
+
+
+def validate_speaker_sessions(path: Path) -> list[str]:
+    """Validate the first session and any additional sessions in speaker frontmatter."""
+    rel = path.as_posix()
+    data, error = load_speaker_frontmatter(path)
+    if error:
+        return [f"{rel}: {error}"]
+    assert data is not None
 
     errors: list[str] = []
     if not is_nonempty_string(data.get("sessionTitle")):
         errors.append(f"{rel}: `sessionTitle` for the first session must be a non-empty string")
 
-    if "additionalSessions" not in data:
-        return errors
-    sessions = data["additionalSessions"]
-    if not isinstance(sessions, list):
+    sessions = data.get("additionalSessions", [])
+    if "additionalSessions" in data and not isinstance(sessions, list):
         errors.append(f"{rel}: `additionalSessions` must be a list")
-        return errors
+        sessions = []
 
-    for index, session in enumerate(sessions, 1):
+    for index, session in enumerate(sessions or [], 1):
         field = f"additionalSessions entry {index}"
         if not isinstance(session, dict):
             errors.append(f"{rel}: `{field}` must be a mapping")
@@ -352,7 +409,188 @@ def validate_speaker_sessions(path: Path) -> list[str]:
             value = session.get(resource)
             if value not in (None, "") and not is_https_url(value):
                 errors.append(f"{rel}: `{field}` field `{resource}` must be an https URL")
+
+    own_handle = path.parent.name
+    titles: dict[str, str] = {}
+    for label, session in speaker_session_entries(data):
+        errors.extend(validate_co_speakers(rel, label, session, own_handle))
+        title = session.get("sessionTitle")
+        if not is_nonempty_string(title):
+            continue
+        key = normalize_title(title)
+        if key in titles:
+            errors.append(
+                f"{rel}: `{label}` repeats sessionTitle `{title}` already used by `{titles[key]}`; "
+                "list each session once"
+            )
+        else:
+            titles[key] = label
     return errors
+
+
+@dataclass
+class SpeakerRecord:
+    """Parsed sessions for one speaker folder, used for cross-file co-speaker checks."""
+
+    path: Path
+    handle: str
+    # (raw title, normalized title, lower-cased co-speaker handles)
+    sessions: list[tuple[str, str, list[str]]]
+
+
+def load_speaker_record(path: Path) -> SpeakerRecord | None:
+    """Parse a speaker file for warnings; invalid files are skipped because errors report them."""
+    data, error = load_speaker_frontmatter(path)
+    if error or data is None:
+        return None
+    sessions: list[tuple[str, str, list[str]]] = []
+    for _, session in speaker_session_entries(data):
+        title = session.get("sessionTitle")
+        if not is_nonempty_string(title):
+            continue
+        raw_co = session.get("coSpeakers")
+        co = (
+            [handle for handle in raw_co if isinstance(handle, str) and GITHUB_HANDLE.match(handle)]
+            if isinstance(raw_co, list)
+            else []
+        )
+        sessions.append((title.strip(), normalize_title(title), co))
+    return SpeakerRecord(path=path, handle=path.parent.name, sessions=sessions)
+
+
+def agenda_text(event_dir: Path) -> str | None:
+    """Return normalized agenda text with Markdown link targets removed, or None if absent."""
+    agenda = event_dir / "agenda.md"
+    if not agenda.is_file():
+        return None
+    text = MARKDOWN_LINK.sub(r"\1", agenda.read_text(encoding="utf-8-sig"))
+    return normalize_title(text)
+
+
+def closest_title(title: str, candidates: list[str]) -> str | None:
+    """Suggest a co-speaker's near-identical title (typos, punctuation) when no exact match exists."""
+    by_key = {normalize_title(candidate): candidate for candidate in candidates}
+    match = difflib.get_close_matches(normalize_title(title), list(by_key), n=1, cutoff=0.8)
+    return by_key[match[0]] if match else None
+
+
+def co_speaker_warnings(
+    events_root: Path, targets: set[Path] | None = None
+) -> tuple[list[tuple[Path, str]], list[tuple[Path, str, list[str]]]]:
+    """Return (file, message) warnings and (file, session, co-speakers) rows for the job summary.
+
+    Cross-file problems are warnings, not errors, because co-presenters often open separate
+    PRs at different times. With `targets`, only those speaker files are reported, including
+    sessions where another speaker lists the target as a co-speaker.
+    """
+    warnings: list[tuple[Path, str]] = []
+    summary: list[tuple[Path, str, list[str]]] = []
+    resolved_targets = {path.resolve() for path in targets} if targets is not None else None
+
+    for speakers_dir in sorted(events_root.rglob("speakers")):
+        if not speakers_dir.is_dir():
+            continue
+        records: dict[str, SpeakerRecord] = {}
+        for path in sorted(speakers_dir.glob("*/speaker.md")):
+            if path.parent.name.startswith("."):
+                continue
+            record = load_speaker_record(path)
+            if record is not None:
+                records[record.handle.casefold()] = record
+        agenda = agenda_text(speakers_dir.parent)
+
+        for record in records.values():
+            is_target = resolved_targets is None or record.path.resolve() in resolved_targets
+            if not is_target:
+                continue
+            for title, key, co_speakers in record.sessions:
+                if agenda is not None and key not in agenda:
+                    warnings.append(
+                        (record.path, f"sessionTitle `{title}` was not found in this event's agenda.md; "
+                         "check the title matches the agenda exactly (organizers update agenda.md)")
+                    )
+                if co_speakers:
+                    summary.append((record.path, title, co_speakers))
+                for co in co_speakers:
+                    other = records.get(co.casefold())
+                    if other is None:
+                        warnings.append(
+                            (record.path, f"co-speaker `{co}` for `{title}` has no "
+                             f"`speakers/{co}/speaker.md` in this event yet; they should add it in their own PR")
+                        )
+                        continue
+                    matches = [session for session in other.sessions if session[1] == key]
+                    if not matches:
+                        suggestion = closest_title(title, [session[0] for session in other.sessions])
+                        hint = (
+                            f"; their file has `{suggestion}`. Use the exact same title in both files"
+                            if suggestion
+                            else ""
+                        )
+                        warnings.append(
+                            (record.path, f"co-speaker `{co}` has no session titled `{title}`{hint}")
+                        )
+                    elif not any(
+                        record.handle.casefold() in (handle.casefold() for handle in session[2])
+                        for session in matches
+                    ):
+                        warnings.append(
+                            (record.path, f"co-speaker `{co}` has session `{title}` but does not list "
+                             f"`{record.handle}` in its `coSpeakers`")
+                        )
+
+            if resolved_targets is None:
+                continue
+            # Incoming links: another speaker names this target as a co-speaker.
+            own_titles = {session[1]: session for session in record.sessions}
+            for other in records.values():
+                if other is record:
+                    continue
+                for title, key, co_speakers in other.sessions:
+                    if record.handle.casefold() not in (handle.casefold() for handle in co_speakers):
+                        continue
+                    mine = own_titles.get(key)
+                    if mine is None:
+                        suggestion = closest_title(title, [session[0] for session in record.sessions])
+                        hint = f"; your file has `{suggestion}`" if suggestion else ""
+                        warnings.append(
+                            (record.path, f"`{other.handle}` lists you as co-speaker of `{title}`, "
+                             f"but your file has no session with that exact title{hint}")
+                        )
+                    elif other.handle.casefold() not in (handle.casefold() for handle in mine[2]):
+                        warnings.append(
+                            (record.path, f"`{other.handle}` lists you as co-speaker of `{title}`; "
+                             f"add `{other.handle}` to that session's `coSpeakers`")
+                        )
+    return warnings, summary
+
+
+def display_path(path: Path, root: Path) -> str:
+    try:
+        return path.resolve().relative_to(root.resolve()).as_posix()
+    except ValueError:
+        return path.as_posix()
+
+
+def write_co_speaker_summary(rows: list[tuple[Path, str, list[str]]], root: Path) -> None:
+    """Append a Markdown table of co-presented sessions to the GitHub job summary, if available."""
+    summary_path = os.environ.get("GITHUB_STEP_SUMMARY")
+    if not summary_path or not rows:
+        return
+    lines = [
+        "### Co-presented sessions",
+        "",
+        "Ask these co-speakers to review or open matching PRs for their own `speaker.md`.",
+        "",
+        "| Speaker file | Session | cc |",
+        "| --- | --- | --- |",
+    ]
+    for path, title, co_speakers in rows:
+        cc = " ".join(f"@{handle}" for handle in co_speakers)
+        safe_title = title.replace("|", "\\|")
+        lines.append(f"| `{display_path(path, root)}` | {safe_title} | {cc} |")
+    with open(summary_path, "a", encoding="utf-8") as handle:
+        handle.write("\n".join(lines) + "\n")
 
 
 def validate_all_speaker_sessions(events_root: Path) -> list[str]:
@@ -414,8 +652,15 @@ def main() -> int:
     if changed is not None:
         existing = [root / path for path in changed if (root / path).is_file()]
         warn_large_files(root, existing)
+        targets: set[Path] | None = {path for path in existing if path.name == "speaker.md"}
     else:
         warn_large_files(events_root, None)
+        targets = None
+
+    co_warnings, summary_rows = co_speaker_warnings(events_root, targets)
+    for path, message in co_warnings:
+        print(f"::warning file={display_path(path, root)}::{message}")
+    write_co_speaker_summary(summary_rows, root)
 
     if errors:
         print("Event metadata validation failed:\n", file=sys.stderr)
