@@ -233,6 +233,18 @@ class CoSpeakerWarningTests(unittest.TestCase):
         self.assertTrue(any("not `pair  talk`" in message for message in self.messages({bob})))
         self.assertFalse(any("does not list" in message for message in self.messages()))
 
+    def test_surrounding_whitespace_warns_without_breaking_reciprocity(self) -> None:
+        alice = self.speaker("alice", "sessionTitle: Pair Talk\ncoSpeakers: [bob]")
+        for title in (" Pair Talk", "Pair Talk "):
+            with self.subTest(title=title):
+                bob = self.speaker("bob", f'sessionTitle: "{title}"\ncoSpeakers: [alice]')
+                alice_messages = self.messages({alice})
+                bob_messages = self.messages({bob})
+                self.assertEqual(len(alice_messages), 1, alice_messages)
+                self.assertIn(f"titles this session `{title}`, not `Pair Talk`", alice_messages[0])
+                self.assertEqual(len(bob_messages), 1, bob_messages)
+                self.assertIn(f"not `{title}`", bob_messages[0])
+
     def test_incoming_title_drift_warns_when_target_does_not_list_back(self) -> None:
         self.speaker("alice", "sessionTitle: Pair Talk\ncoSpeakers: [bob]")
         bob = self.speaker("bob", "sessionTitle: pair talk")

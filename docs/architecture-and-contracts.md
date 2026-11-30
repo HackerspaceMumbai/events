@@ -165,7 +165,7 @@ Warnings (GitHub `::warning` annotations; never fail the PR, because co-presente
 
 On PRs, warnings are limited to changed `speaker.md` files; on `main`, all speaker files are checked. When co-presented sessions are found, the validator appends a "Co-presented sessions" table to the GitHub job summary listing which `@handle`s to cc.
 
-Hackmum currently reads the top-level session and its resources. Its importer is being updated in parallel to read `additionalSessions` and `coSpeakers`; until that ships, those sessions are preserved in the archive but may not appear on the website. Body-only links are not automatically published.
+Hackmum currently reads the top-level session and its resources. A separate, unmerged and undeployed blog branch imports first and additional sessions, groups sessions by normalized title, and resolves co-speaker names with a GitHub-handle fallback. It also displays sessions without resource URLs. Until those changes ship, additional sessions and co-speakers may not appear on the website. Body-only links are not automatically published.
 
 ## Resource policy
 
@@ -368,7 +368,7 @@ Community photos, notes, stories, highlights, and social contributions under `co
 
 ## Hackmum consumption
 
-Hackmum's [archive integration](https://github.com/HackerspaceMumbai/blog/blob/main/docs/events-archive-sync.md) reads event metadata and top-level speaker resource fields from this repository. Support for `additionalSessions` and `coSpeakers` (see [Speaker session metadata](#speaker-session-metadata)) is being added to its importer in the separate website repository. Archive changes do not by themselves deploy the production website.
+Hackmum's [archive integration](https://github.com/HackerspaceMumbai/blog/blob/main/docs/events-archive-sync.md) reads event metadata and top-level speaker resource fields from this repository. The unmerged and undeployed website branch updates its importer to handle first and additional sessions, group normalized titles, resolve co-speaker names with a handle fallback, and display sessions without resource URLs (see [Speaker session metadata](#speaker-session-metadata)). Archive changes do not by themselves deploy the production website.
 
 Possible future consumption includes:
 

@@ -455,7 +455,7 @@ def load_speaker_record(path: Path) -> SpeakerRecord | None:
             if isinstance(raw_co, list)
             else []
         )
-        sessions.append((title.strip(), normalize_title(title), co))
+        sessions.append((title, normalize_title(title), co))
     return SpeakerRecord(path=path, handle=path.parent.name, sessions=sessions)
 
 
