@@ -142,7 +142,7 @@ additionalSessions:
 
 Two or more speakers can present one session. Each presenter keeps their own `speakers/<handle>/speaker.md`, holds their own resource links, and opens their own PR, so the speaker PR path contract is unchanged. A co-presented session is linked by:
 
-1. the same `sessionTitle` (case and whitespace normalized) in every presenter's file, and
+1. the same `sessionTitle` in every presenter's file (matched ignoring case and whitespace, but CI warns unless the titles are exactly identical), and
 2. a `coSpeakers` list on that session in each file naming the **other** presenters' GitHub usernames (without `@`).
 
 Consumers should treat the set `{owner} ∪ coSpeakers` across files with matching titles as one session with multiple speakers, and the agenda row as the canonical title.
@@ -159,8 +159,9 @@ Warnings (GitHub `::warning` annotations; never fail the PR, because co-presente
 
 - A listed co-speaker has no `speakers/<handle>/speaker.md` in the same event.
 - The co-speaker's file has no session with the same title, or has it but does not list this speaker in `coSpeakers` (reciprocity). Warnings for a near-identical title suggest the co-speaker's exact title.
+- The co-speaker's matching title differs only in case or whitespace; the warning shows their exact title so both files can use it.
 - On PRs, a changed speaker file is also warned when another speaker lists it as a co-speaker but the link is not reciprocated.
-- A `sessionTitle` does not appear in the event's `agenda.md` (Markdown link targets ignored).
+- A `sessionTitle` does not appear as a whole phrase in the event's `agenda.md` (case-insensitive, whitespace normalized, Markdown link targets ignored; a title found only inside a longer word does not count).
 
 On PRs, warnings are limited to changed `speaker.md` files; on `main`, all speaker files are checked. When co-presented sessions are found, the validator appends a "Co-presented sessions" table to the GitHub job summary listing which `@handle`s to cc.
 

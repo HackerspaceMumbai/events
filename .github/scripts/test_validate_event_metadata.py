@@ -221,7 +221,35 @@ class CoSpeakerWarningTests(unittest.TestCase):
 
     def test_reciprocal_co_speakers_have_no_warnings(self) -> None:
         self.speaker("alice", "sessionTitle: Pair Talk\ncoSpeakers: [bob]")
-        self.speaker("bob", "sessionTitle: pair  talk\ncoSpeakers: [alice]")
+        self.speaker("bob", "sessionTitle: Pair Talk\ncoSpeakers: [alice]")
+        self.assertEqual(self.messages(), [])
+
+    def test_case_or_whitespace_only_title_difference_warns_with_exact_title(self) -> None:
+        alice = self.speaker("alice", "sessionTitle: Pair Talk\ncoSpeakers: [bob]")
+        bob = self.speaker("bob", "sessionTitle: pair  talk\ncoSpeakers: [alice]")
+        messages = self.messages({alice})
+        self.assertEqual(len(messages), 1, messages)
+        self.assertIn("titles this session `pair  talk`, not `Pair Talk`", messages[0])
+        self.assertTrue(any("not `pair  talk`" in message for message in self.messages({bob})))
+        self.assertFalse(any("does not list" in message for message in self.messages()))
+
+    def test_incoming_title_drift_warns_when_target_does_not_list_back(self) -> None:
+        self.speaker("alice", "sessionTitle: Pair Talk\ncoSpeakers: [bob]")
+        bob = self.speaker("bob", "sessionTitle: pair talk")
+        messages = self.messages({bob})
+        self.assertTrue(any("add `alice`" in message for message in messages), messages)
+        self.assertTrue(any("your file has `pair talk`" in message for message in messages), messages)
+
+    def test_agenda_match_requires_whole_words(self) -> None:
+        (self.event_dir / "agenda.md").write_text("| 10:00 | Pair Talkathon |\n", encoding="utf-8")
+        self.speaker("alice", "sessionTitle: Pair Talk")
+        messages = self.messages()
+        self.assertEqual(len(messages), 1, messages)
+        self.assertIn("not found in this event's agenda.md", messages[0])
+
+    def test_agenda_match_allows_surrounding_punctuation(self) -> None:
+        (self.event_dir / "agenda.md").write_text("| 10:00 | **Pair Talk (C#)** |\n", encoding="utf-8")
+        self.speaker("alice", "sessionTitle: Pair Talk (C#)")
         self.assertEqual(self.messages(), [])
 
     def test_single_speaker_without_co_speakers_has_no_warnings(self) -> None:

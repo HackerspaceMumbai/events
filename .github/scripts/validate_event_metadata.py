@@ -468,6 +468,11 @@ def agenda_text(event_dir: Path) -> str | None:
     return normalize_title(text)
 
 
+def title_in_agenda(key: str, agenda: str) -> bool:
+    """Match a normalized title only as a whole phrase, not inside a longer word."""
+    return re.search(rf"(?<!\w){re.escape(key)}(?!\w)", agenda) is not None
+
+
 def closest_title(title: str, candidates: list[str]) -> str | None:
     """Suggest a co-speaker's near-identical title (typos, punctuation) when no exact match exists."""
     by_key = {normalize_title(candidate): candidate for candidate in candidates}
@@ -505,7 +510,7 @@ def co_speaker_warnings(
             if not is_target:
                 continue
             for title, key, co_speakers in record.sessions:
-                if agenda is not None and key not in agenda:
+                if agenda is not None and not title_in_agenda(key, agenda):
                     warnings.append(
                         (record.path, f"sessionTitle `{title}` was not found in this event's agenda.md; "
                          "check the title matches the agenda exactly (organizers update agenda.md)")
@@ -539,6 +544,12 @@ def co_speaker_warnings(
                             (record.path, f"co-speaker `{co}` has session `{title}` but does not list "
                              f"`{record.handle}` in its `coSpeakers`")
                         )
+                    # Case/whitespace-only differences still link the session, but titles must match exactly.
+                    if matches and not any(session[0] == title for session in matches):
+                        warnings.append(
+                            (record.path, f"co-speaker `{co}` titles this session `{matches[0][0]}`, "
+                             f"not `{title}`; use the exact same title in both files")
+                        )
 
             if resolved_targets is None:
                 continue
@@ -558,11 +569,18 @@ def co_speaker_warnings(
                             (record.path, f"`{other.handle}` lists you as co-speaker of `{title}`, "
                              f"but your file has no session with that exact title{hint}")
                         )
-                    elif other.handle.casefold() not in (handle.casefold() for handle in mine[2]):
+                        continue
+                    if other.handle.casefold() not in (handle.casefold() for handle in mine[2]):
                         warnings.append(
                             (record.path, f"`{other.handle}` lists you as co-speaker of `{title}`; "
                              f"add `{other.handle}` to that session's `coSpeakers`")
                         )
+                        # When this file lists them back, the outgoing check already reports title drift.
+                        if mine[0] != title:
+                            warnings.append(
+                                (record.path, f"`{other.handle}` titles your shared session `{title}`, "
+                                 f"but your file has `{mine[0]}`; use the exact same title in both files")
+                            )
     return warnings, summary
 
 
