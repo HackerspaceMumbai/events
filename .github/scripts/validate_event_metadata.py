@@ -354,7 +354,8 @@ def speaker_session_entries(data: dict[str, Any]) -> list[tuple[str, dict[str, A
 
 def validate_co_speakers(rel: str, label: str, session: dict[str, Any], own_handle: str) -> list[str]:
     """Validate one session's optional `coSpeakers` list of GitHub handles."""
-    if "coSpeakers" not in session or session["coSpeakers"] is None:
+    # Only an absent key is optional; an explicit `coSpeakers:` (null) is invalid.
+    if "coSpeakers" not in session:
         return []
     co_speakers = session["coSpeakers"]
     if not isinstance(co_speakers, list):

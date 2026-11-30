@@ -176,7 +176,7 @@ class CoSpeakerFieldTests(unittest.TestCase):
         )
 
     def test_co_speakers_must_be_list_of_handles(self) -> None:
-        for value in ("bob", "[\"@bob\"]", "[-bob]", "[42]", "[{name: bob}]"):
+        for value in ("bob", "", "null", "[\"@bob\"]", "[-bob]", "[42]", "[{name: bob}]"):
             with self.subTest(value=value):
                 errors = self.errors_for(f"sessionTitle: Talk\ncoSpeakers: {value}")
                 self.assertTrue(any("coSpeakers" in error for error in errors), errors)
