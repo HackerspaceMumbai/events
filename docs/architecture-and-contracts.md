@@ -126,18 +126,45 @@ additionalSessions:
   - sessionTitle: "Second session"
     slides: https://example.com/second-slides
   - sessionTitle: "Workshop"
+    coSpeakers: [other-speaker]
     recording: https://example.com/workshop
 ---
 ```
 
-- The top-level `sessionTitle` and optional `slides`, `repository`, and `recording` belong to the first session only.
+- The top-level `sessionTitle` and optional `slides`, `repository`, `recording`, and `coSpeakers` belong to the first session only.
 - Speakers may choose which session is first; the order need not match the agenda.
-- `additionalSessions` is an optional list; each entry has its own non-empty `sessionTitle` and optional `slides`, `repository`, and `recording` HTTPS URLs. Omit resource fields that are not available.
+- `additionalSessions` is an optional list; each entry has its own non-empty `sessionTitle` and optional `slides`, `repository`, and `recording` HTTPS URLs and `coSpeakers`. Omit fields that are not available.
+- A speaker lists each session once per event file: `sessionTitle` values must be unique within the file (compared case-insensitively, ignoring whitespace differences).
 - Use a separate Markdown section for each session's abstract and takeaways. Store any local session files under the speaker's `assets/`.
-- For a jointly presented session, each speaker can include the same session title and their own resource links in their own file; the speaker PR path contract still applies.
-- CI validates frontmatter syntax, the first session title, and the structure, titles, and resource URLs of additional sessions. Existing top-level resource fields are not newly restricted.
+- Use the exact title from the event's `agenda.md` in `sessionTitle`.
 
-Hackmum currently reads the top-level session and its resources, not `additionalSessions`. Additional sessions are preserved in the archive but need a website importer update before they can appear there. Body-only links are not automatically published.
+### Co-presented sessions
+
+Two or more speakers can present one session. Each presenter keeps their own `speakers/<handle>/speaker.md`, holds their own resource links, and opens their own PR, so the speaker PR path contract is unchanged. A co-presented session is linked by:
+
+1. the same `sessionTitle` (case and whitespace normalized) in every presenter's file, and
+2. a `coSpeakers` list on that session in each file naming the **other** presenters' GitHub usernames (without `@`).
+
+Consumers should treat the set `{owner} ∪ coSpeakers` across files with matching titles as one session with multiple speakers, and the agenda row as the canonical title.
+
+### CI checks for speaker sessions
+
+Errors (fail the PR):
+
+- Frontmatter syntax, a non-empty first-session `sessionTitle`, and the structure, titles, and HTTPS resource URLs of `additionalSessions`. Existing top-level resource fields are not newly restricted.
+- `coSpeakers` must be a list of valid GitHub usernames, must not include the file owner, and must not repeat a handle.
+- No duplicate `sessionTitle` within one speaker file.
+
+Warnings (GitHub `::warning` annotations; never fail the PR, because co-presenters often submit at different times):
+
+- A listed co-speaker has no `speakers/<handle>/speaker.md` in the same event.
+- The co-speaker's file has no session with the same title, or has it but does not list this speaker in `coSpeakers` (reciprocity). Warnings for a near-identical title suggest the co-speaker's exact title.
+- On PRs, a changed speaker file is also warned when another speaker lists it as a co-speaker but the link is not reciprocated.
+- A `sessionTitle` does not appear in the event's `agenda.md` (Markdown link targets ignored).
+
+On PRs, warnings are limited to changed `speaker.md` files; on `main`, all speaker files are checked. When co-presented sessions are found, the validator appends a "Co-presented sessions" table to the GitHub job summary listing which `@handle`s to cc.
+
+Hackmum currently reads the top-level session and its resources. Its importer is being updated in parallel to read `additionalSessions` and `coSpeakers`; until that ships, those sessions are preserved in the archive but may not appear on the website. Body-only links are not automatically published.
 
 ## Resource policy
 
@@ -340,7 +367,7 @@ Community photos, notes, stories, highlights, and social contributions under `co
 
 ## Hackmum consumption
 
-Hackmum's [archive integration](https://github.com/HackerspaceMumbai/blog/blob/main/docs/events-archive-sync.md) reads event metadata and top-level speaker resource fields from this repository. It does not yet read `additionalSessions`; supporting those entries requires a change in the separate website repository. Archive changes do not by themselves deploy the production website.
+Hackmum's [archive integration](https://github.com/HackerspaceMumbai/blog/blob/main/docs/events-archive-sync.md) reads event metadata and top-level speaker resource fields from this repository. Support for `additionalSessions` and `coSpeakers` (see [Speaker session metadata](#speaker-session-metadata)) is being added to its importer in the separate website repository. Archive changes do not by themselves deploy the production website.
 
 Possible future consumption includes:
 

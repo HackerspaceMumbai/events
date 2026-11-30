@@ -19,8 +19,10 @@
 - [ ] I did not edit `event.yml`, `README.md`, `agenda.md`, `recap.md`, `contributors.md`, or another speaker's folder
 - [ ] My first session uses the top-level `sessionTitle:` and resource fields; each additional session has its own entry under `additionalSessions:`
 - [ ] Each session's available `slides:`, `repository:`, and/or `recording:` URLs are in its YAML frontmatter (not only the Markdown body)
+- [ ] Each `sessionTitle:` matches the title in the event's `agenda.md` exactly, and no session is listed twice
+- [ ] For a co-presented session: I listed the other presenters' GitHub usernames (not mine) in that session's `coSpeakers:`, and I have asked them (cc `@handle`) to add the same title and list me in their own `speaker.md` PR
 - [ ] If a PDF/PPTX must live in git, it is under `speakers/<my-handle>/assets/` (not beside `speaker.md`) and that session's `slides:` still has a durable `https://` URL
-- [ ] I understand Hackmum currently reads only the top-level session; additional sessions require a website importer update
+- [ ] I understand Hackmum currently reads only the top-level session; `additionalSessions` and `coSpeakers` require the website importer update that is in progress
 - [ ] Any local files are 25 MB or smaller
 - [ ] I have requested at least one reviewer
 

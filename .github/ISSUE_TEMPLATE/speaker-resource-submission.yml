@@ -12,8 +12,10 @@ body:
 
         Put each session's slides, repository, and recording under its own `slides:`,
         `repository:`, and `recording:` fields in `speaker.md` frontmatter.
-        Hackmum currently reads only the first, top-level session. Additional sessions
-        are archived but require a website importer update before they can appear there.
+        If you co-presented a session, list the other presenters' GitHub usernames in
+        that session's `coSpeakers:`; each presenter keeps their own `speaker.md`.
+        Hackmum currently reads only the first, top-level session. Support for additional
+        and co-presented sessions is being added to its importer.
   - type: input
     id: event_slug
     attributes:
@@ -36,6 +38,12 @@ body:
     validations:
       required: true
   - type: input
+    id: co_speakers
+    attributes:
+      label: First session co-speakers (if any)
+      description: GitHub usernames of the other presenters of this session, comma-separated, without @. Leave blank if you presented alone.
+      placeholder: other-handle, another-handle
+  - type: input
     id: slides
     attributes:
       label: First session slides URL
@@ -54,9 +62,10 @@ body:
     id: additional_sessions
     attributes:
       label: Additional sessions (if any)
-      description: For each additional session, provide its title and any slides, repository, or recording URLs.
+      description: For each additional session, provide its title, any co-speakers' GitHub usernames, and any slides, repository, or recording URLs.
       placeholder: |
         Session title:
+        Co-speakers (GitHub usernames):
         Slides URL:
         Repository URL:
         Recording URL:

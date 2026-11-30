@@ -116,7 +116,7 @@ Speaker submissions are conflict-free: each speaker only changes their own folde
 
 1. Find the event under `events/YYYY/`.
 2. Create `speakers/<your-github-handle>/speaker.md` for all your sessions at the event (optional `card.jpg` for the published speaker card; optional `assets/` for session files).
-3. Add each session's slides, repo, and recording links to its frontmatter fields. See the [speaker workflow](CONTRIBUTING.md#speaker-workflow).
+3. Add each session's slides, repo, and recording links to its frontmatter fields. For a co-presented session, list the other presenters in its `coSpeakers:`; each presenter submits their own folder. See the [speaker workflow](CONTRIBUTING.md#speaker-workflow).
 4. Open a Pull Request that **only** modifies `speakers/<your-github-handle>/**`.
 
 CI rejects speaker PRs that touch `event.yml`, `README.md`, `agenda.md`, `recap.md`, `contributors.md`, or another speaker's folder.
