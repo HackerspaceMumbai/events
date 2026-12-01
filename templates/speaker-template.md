@@ -9,9 +9,12 @@ linkedin: https://www.linkedin.com/in/example
 slides: https://speakerdeck.com/example
 repository: https://github.com/example/session
 recording: https://youtube.com/watch?v=example
+# If you co-presented this session, list the other presenters' GitHub usernames (not yourself):
+# coSpeakers: [other-github-handle]
 # If you presented more sessions, uncomment and repeat an entry for each one:
 # additionalSessions:
 #   - sessionTitle: "Another session title"
+#     coSpeakers: [other-github-handle]
 #     slides: https://speakerdeck.com/example-second-session
 #     repository: https://github.com/example/second-session
 #     recording: https://youtube.com/watch?v=example-second-session
@@ -38,6 +41,10 @@ What the session covers, in a few sentences.
 
 Add a separate heading, abstract, and takeaways for each additional session.
 
+## Co-presented sessions
+
+If you presented a session with someone else, each presenter keeps their own `speaker.md` and opens their own PR. In your file, use the **exact** `sessionTitle` from the agenda and list the other presenters in that session's `coSpeakers` (GitHub usernames, without `@`, never yourself). Your co-speakers do the same in their files, listing you. CI warns (but does not fail) when a co-speaker's file is missing, does not list you back, or uses a slightly different title, so you can submit at different times.
+
 ## Speaker card
 
 Optional but strongly encouraged: add the **final published** promotional card as `card.jpg` (or `card.webp`) in this folder and set `card:` in frontmatter to that filename.
@@ -51,7 +58,7 @@ Optional but strongly encouraged: add the **final published** promotional card a
 
 Put each session's durable `https://` URLs in its own YAML frontmatter fields `slides`, `repository`, and/or `recording`. The top-level fields belong to the first session; use a separate `additionalSessions` entry for each other session. Omit any resource fields you do not have.
 
-Hackmum currently reads only the top-level session and its resources. Additional sessions are preserved in the archive, but will not appear automatically on the website until its importer is updated. Markdown body links are not published automatically.
+Hackmum currently reads only the top-level session and its resources. Support for `additionalSessions` and `coSpeakers` is being added to its importer; until it ships, those sessions are preserved in the archive but may not appear on the website. Markdown body links are not published automatically.
 
 Prefer public hosts over binaries:
 
