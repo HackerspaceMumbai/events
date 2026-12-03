@@ -52,14 +52,9 @@ jobs:
       - name: Install PyYAML
         run: pip install --quiet pyyaml==6.0.2
 
-      - name: Run Archive Guardian unit tests
-        run: |
-          if [ -f ".trusted-ci/.github/scripts/test_archive_guardian.py" ]; then
-            python -m unittest discover -s .trusted-ci/.github/scripts -p "test_archive_guardian.py" -v
-          else
-            echo "::notice::archive_guardian tests not yet on base SHA; running PR copy for initial bootstrap."
-            python -m unittest discover -s .github/scripts -p "test_archive_guardian.py" -v
-          fi
+      - name: Run PR Archive Guardian unit tests
+        working-directory: .github/scripts
+        run: python -m unittest test_archive_guardian.py -v
 
       - name: Fetch PR changed files via GitHub API
         env:

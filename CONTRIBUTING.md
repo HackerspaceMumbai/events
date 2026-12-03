@@ -20,7 +20,7 @@ Best for minor bio, talk, or typo updates (or creating a single `speaker.md` fil
 
 ### Option B — Blobless Sparse Checkout (Recommended Local Flow)
 
-Works in both **Bash** and **PowerShell** (requires **Git 2.25+**). Replace `<YOUR-USERNAME>`, `<your-handle>`, and the example event folder (`events/2026/2026-11-28-github-universe-2026-recap-mumbai`) with your own.
+Works in both **Bash** and **PowerShell** (requires **Git 2.28+**). Replace `<YOUR-USERNAME>`, `<your-handle>`, and the example event folder (`events/2026/2026-11-28-github-universe-2026-recap-mumbai`) with your own.
 
 Using `--no-cone` with a Markdown/YAML allowlist **before** your first `git checkout` ensures you never download root images or heavy historical media from inside the event folder:
 
@@ -75,7 +75,7 @@ git cherry-pick --abort
 ### Media & File Size Rules
 
 - **Do not commit raw photos, videos, or slide decks (`> 500 KB`) to Git.**
-- CI strictly blocks any PR that adds or modifies a file **larger than 500 KB** or uses a banned media/binary extension (`.jpg`, `.jpeg`, `.png`, `.gif`, `.webp`, `.mp4`, `.mov`, `.pptx`, `.pdf`, `.zip`).
+- CI strictly blocks any PR that adds or modifies a file **larger than 500 KB** or uses a banned media/binary extension (such as `.jpg`, `.jpeg`, `.png`, `.gif`, `.webp`, `.bmp`, `.svg`, `.mp4`, `.mov`, `.pptx`, `.pdf`, or `.zip`).
 - Host slides, code, recordings, and photos externally (Speaker Deck, Google Slides, YouTube, GitHub repositories, or public galleries) and link their durable `https://` URLs in `speaker.md` YAML frontmatter (`slides:`, `repository:`, `recording:`) or follow the organizer/community attribution manifest process (`community/social/<your-github-handle>.md`, `media/README.md`).
 
 ## Organizer workflow
