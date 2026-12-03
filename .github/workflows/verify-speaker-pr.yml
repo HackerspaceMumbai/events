@@ -2,11 +2,18 @@ name: Verify speaker PR
 
 on:
   pull_request:
-    types: [opened, synchronize, reopened, labeled, unlabeled]
+    types: [opened, synchronize, reopened, edited, labeled, unlabeled]
     paths:
       - "events/**"
       - ".github/scripts/verify_speaker_pr.py"
       - ".github/workflows/verify-speaker-pr.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: verify-speaker-pr-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
 
 jobs:
   speaker-contract:
@@ -17,6 +24,15 @@ jobs:
         uses: actions/checkout@v4
         with:
           fetch-depth: 0
+          filter: blob:none
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            .github/
+            events/**/*.yml
+            events/**/*.yaml
+            events/**/*.md
+            README.md
+            CONTRIBUTING.md
 
       - name: Set up Python
         uses: actions/setup-python@v5

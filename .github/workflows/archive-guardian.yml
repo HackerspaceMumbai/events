@@ -1,0 +1,114 @@
+name: Archive Guardian
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, edited, labeled, unlabeled]
+
+permissions:
+  contents: read
+  pull-requests: read
+
+concurrency:
+  group: archive-guardian-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  unit-tests:
+    name: Archive Guardian unit tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out PR scripts (blobless sparse checkout)
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+          filter: blob:none
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            .github/scripts/
+            schema/
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install PyYAML
+        run: pip install --quiet pyyaml==6.0.2
+
+      - name: Run PR Archive Guardian unit tests
+        working-directory: .github/scripts
+        run: python -m unittest test_archive_guardian.py -v
+
+  guardian:
+    name: Archive Guardian
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out PR metadata and Markdown (blobless sparse checkout)
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+          filter: blob:none
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            .github/
+            schema/
+            events/**/*.yml
+            events/**/*.yaml
+            events/**/*.md
+            README.md
+            CONTRIBUTING.md
+
+      - name: Check out trusted base scripts
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          path: .trusted-ci
+          fetch-depth: 1
+          filter: blob:none
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            .github/scripts/
+            schema/
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install PyYAML
+        run: pip install --quiet pyyaml==6.0.2
+
+      - name: Fetch PR changed files via GitHub API
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          set -euo pipefail
+          gh api --paginate \
+            "repos/${GITHUB_REPOSITORY}/pulls/${PR_NUMBER}/files?per_page=100" \
+            --jq '.[] | {filename, status, sha, previous_filename}' \
+            | jq -s '.' > /tmp/pr-files.json
+
+          fetched_count=$(jq 'length' /tmp/pr-files.json)
+          expected_count=$(jq -r '.pull_request.changed_files' "$GITHUB_EVENT_PATH")
+          if [ "$fetched_count" != "$expected_count" ]; then
+            echo "::error::Incomplete changed-file inventory: fetched ${fetched_count} file(s), expected ${expected_count} (GitHub caps /pulls/files at 3,000 files)."
+            exit 1
+          fi
+
+      - name: Enforce Archive Guardian checks
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          labels=$(jq -r '[.pull_request.labels[].name] | join(",")' "$GITHUB_EVENT_PATH")
+          if [ -f ".trusted-ci/.github/scripts/archive_guardian.py" ]; then
+            script=".trusted-ci/.github/scripts/archive_guardian.py"
+          else
+            echo "::notice::archive_guardian.py not yet on base SHA; running PR copy for initial bootstrap."
+            script=".github/scripts/archive_guardian.py"
+          fi
+          python "$script" \
+            --root "$GITHUB_WORKSPACE" \
+            --pr-files-json /tmp/pr-files.json \
+            --labels "$labels"

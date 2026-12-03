@@ -6,6 +6,9 @@ This repository is a permanent, open-source, community-maintained knowledge base
 
 It is GitHub-native and designed for contribution through Pull Requests.
 
+> [!WARNING]
+> **Do not run a plain `git clone`!** This archive contains ~7.8 GiB of historical photos, videos, and slide decks. Use a blobless sparse checkout (under 2 minutes) or the GitHub Web UI—see the [Quick Start for Speakers (No Full Clone Needed)](CONTRIBUTING.md#quick-start-for-speakers-no-full-clone-needed) in `CONTRIBUTING.md`.
+
 > Events are moments.
 >
 > Communities are journeys.
@@ -115,21 +118,21 @@ Unknown types fail CI. See [docs/event-taxonomy.md](docs/event-taxonomy.md).
 Speaker submissions are conflict-free: each speaker only changes their own folder.
 
 1. Find the event under `events/YYYY/`.
-2. Create `speakers/<your-github-handle>/speaker.md` for all your sessions at the event (optional `card.jpg` for the published speaker card; optional `assets/` for session files).
-3. Add each session's slides, repo, and recording links to its frontmatter fields. For a co-presented session, list the other presenters in its `coSpeakers:`; each presenter submits their own folder. See the [speaker workflow](CONTRIBUTING.md#speaker-workflow).
+2. Create `speakers/<your-github-handle>/speaker.md` for all your sessions at the event using [templates/speaker-template.md](templates/speaker-template.md).
+3. Add each session's slides, repo, and recording `https://` links to its frontmatter fields (do not commit images, videos, `.pdf`/`.pptx` files, or files `> 500 KB`). For a co-presented session, list the other presenters in its `coSpeakers:`; each presenter submits their own folder. See the [speaker workflow](CONTRIBUTING.md#speaker-workflow).
 4. Open a Pull Request that **only** modifies `speakers/<your-github-handle>/**`.
 
-CI rejects speaker PRs that touch `event.yml`, `README.md`, `agenda.md`, `recap.md`, `contributors.md`, or another speaker's folder.
+CI rejects speaker PRs that touch `event.yml`, `README.md`, `agenda.md`, `recap.md`, `contributors.md`, `.github/`, root files, multiple event folders, or another speaker's folder, as well as any file > 500 KB or banned media/binary extensions.
 
 ## Ownership model
 
-- **`speakers/`** — speaker-owned artifacts such as profiles, cards, slides, repositories, and recordings.
-- **`media/`** — official event media maintained only by organizers and volunteers.
-- **`community/`** — attendee and community-contributed perspectives, including notes, stories, highlights, photos, and social links.
+- **`speakers/`** — speaker-owned profiles, session abstracts, and external resource links.
+- **`media/`** — official event media archive and attribution manifests maintained by organizers and volunteers (historical binaries preserved; new contributions link externally).
+- **`community/`** — attendee and community-contributed notes, stories, highlights, and links to public social posts and photo albums.
 
 ## Community workflow
 
-Attendees contribute photos, notes, stories, highlights, and social links under `community/<type>/` using their GitHub handle. Links to public posts, galleries, blogs, and videos are welcome — no file uploads required. See [Community contributions](docs/community-contributions.md) and [CONTRIBUTING.md](CONTRIBUTING.md#community-workflow).
+Attendees contribute notes, stories, highlights, and links to public social posts and photo albums under `community/<type>/` using their GitHub handle. No binary uploads are allowed in PRs—share durable `https://` links instead. See [Community contributions](docs/community-contributions.md) and [CONTRIBUTING.md](CONTRIBUTING.md#community-workflow).
 
 ## How to contribute
 

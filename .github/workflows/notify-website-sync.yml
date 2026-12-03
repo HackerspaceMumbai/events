@@ -7,6 +7,9 @@ on:
       - "events/**"
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 jobs:
   notify:
     name: Stub Hackmum sync
@@ -14,6 +17,15 @@ jobs:
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+          filter: blob:none
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            events/**/*.yml
+            events/**/*.yaml
+            events/**/*.md
+            README.md
 
       - name: Notify hackmum.in (optional)
         env:
