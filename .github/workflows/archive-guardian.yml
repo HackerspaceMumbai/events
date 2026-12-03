@@ -1,0 +1,64 @@
+name: Archive Guardian
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, labeled, unlabeled]
+
+permissions:
+  contents: read
+  pull-requests: read
+
+concurrency:
+  group: archive-guardian-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  guardian:
+    name: Archive Guardian
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out metadata and scripts (blobless sparse checkout)
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+          filter: blob:none
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            .github/
+            schema/
+            events/**/*.yml
+            events/**/*.yaml
+            events/**/*.md
+            README.md
+            CONTRIBUTING.md
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install PyYAML
+        run: pip install --quiet pyyaml==6.0.2
+
+      - name: Run Archive Guardian unit tests
+        working-directory: .github/scripts
+        run: python -m unittest test_archive_guardian.py -v
+
+      - name: Fetch PR changed files via GitHub API
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          gh api --paginate \
+            "repos/${GITHUB_REPOSITORY}/pulls/${PR_NUMBER}/files?per_page=100" \
+            --jq '.[] | {filename, status, sha, previous_filename}' \
+            | jq -s '.' > /tmp/pr-files.json
+
+      - name: Enforce Archive Guardian checks
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          labels=$(jq -r '[.pull_request.labels[].name] | join(",")' "$GITHUB_EVENT_PATH")
+          python .github/scripts/archive_guardian.py \
+            --pr-files-json /tmp/pr-files.json \
+            --labels "$labels"

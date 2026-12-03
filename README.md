@@ -6,6 +6,9 @@ This repository is a permanent, open-source, community-maintained knowledge base
 
 It is GitHub-native and designed for contribution through Pull Requests.
 
+> [!WARNING]
+> **Do not run a plain `git clone`!** This archive contains ~7.8 GiB of historical photos, videos, and slide decks. Use a blobless sparse checkout (under 2 minutes) or the GitHub Web UI—see the [Quick Start for Speakers (No Full Clone Needed)](CONTRIBUTING.md#quick-start-for-speakers-no-full-clone-needed) in `CONTRIBUTING.md`.
+
 > Events are moments.
 >
 > Communities are journeys.

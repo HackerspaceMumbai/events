@@ -6,6 +6,76 @@ This repository is the public event archive. Registrations, attendee lists, and 
 
 Please read the [Code of Conduct](CODE_OF_CONDUCT.md) before contributing.
 
+## Quick Start for Speakers (No Full Clone Needed)
+
+This repository holds ~7.8 GiB of historical photos, videos, and slide decks. **Do not run a plain `git clone`**—use one of the fast paths below to submit your PR in under 2 minutes.
+
+### Option A — Single-File Edits (Zero Git Setup)
+
+Best for minor bio, talk, or typo updates (or creating a single `speaker.md` file):
+
+1. Browse to the target event folder on GitHub (for example, `events/2026/2026-11-28-github-universe-2026-recap-mumbai/`).
+2. Open the file and click the pencil icon (**Edit this file**), or click **Add file → Create new file** to add `speakers/<your-github-handle>/speaker.md` using [templates/speaker-template.md](templates/speaker-template.md).
+3. GitHub automatically forks the repo and creates a branch when you commit—open your Pull Request directly from the UI.
+
+### Option B — Blobless Sparse Checkout (Recommended Local Flow)
+
+Works in both **Bash** and **PowerShell** (requires **Git 2.25+**). Replace `<YOUR-USERNAME>`, `<your-handle>`, and the example event folder (`events/2026/2026-11-28-github-universe-2026-recap-mumbai`) with your own:
+
+```bash
+# 1. Fork the repo on GitHub, then run a blobless, no-checkout clone
+git clone --filter=blob:none --no-checkout https://github.com/<YOUR-USERNAME>/events.git
+cd events
+
+# 2. Enable sparse checkout and select ONLY your event folder
+git sparse-checkout init --cone
+git sparse-checkout set events/2026/2026-11-28-github-universe-2026-recap-mumbai
+
+# 3. Check out the default branch and create your branch
+git checkout main
+git checkout -b speaker/<your-handle>-<event-slug>
+```
+
+Useful sparse-checkout helpers once cloned:
+
+```bash
+# Add another folder (for example, templates/ or another event)
+git sparse-checkout add templates
+
+# Inspect which paths are currently checked out
+git sparse-checkout list
+```
+
+If an individual event folder already contains heavy historical media, switch to `--no-cone` mode to exclude large binaries while keeping Markdown and YAML files:
+
+```bash
+git sparse-checkout init --no-cone
+git sparse-checkout set '/events/2026/2026-11-28-github-universe-2026-recap-mumbai/**' '!*.jpg' '!*.png' '!*.mp4' '!*.pdf'
+```
+
+### Option C — Cherry-Picking an Existing Commit onto a Clean Sparse Branch
+
+If you already committed your changes on another branch (or want to move a commit onto a clean branch off `main` without pulling old history blobs):
+
+```bash
+git fetch origin
+git checkout -b speaker/<clean-branch> origin/main
+git cherry-pick <COMMIT_SHA>
+git push -u origin speaker/<clean-branch>
+```
+
+If a merge conflict occurs during cherry-picking, abort cleanly and inspect your diff before retrying:
+
+```bash
+git cherry-pick --abort
+```
+
+### Media & File Size Rules
+
+- **Do not commit raw photos, videos, or slide decks (`> 500 KB`) to Git.**
+- CI strictly blocks any PR that adds or modifies a file **larger than 500 KB** or uses a banned media/binary extension (`.jpg`, `.jpeg`, `.png`, `.gif`, `.webp`, `.mp4`, `.mov`, `.pptx`, `.pdf`, `.zip`).
+- Host slides, code, recordings, and photos externally (Speaker Deck, Google Slides, YouTube, GitHub repositories, or public galleries) and link their durable `https://` URLs in `speaker.md` YAML frontmatter (`slides:`, `repository:`, `recording:`) or follow the organizer/community attribution manifest process (`community/social/<your-github-handle>.md`, `media/README.md`).
+
 ## Organizer workflow
 
 Create the event, add the agenda, add speakers, then publish.
@@ -46,12 +116,10 @@ Find the event, create your folder, add your sessions and resources, then submit
    - Set resource fields in `speaker.md` **YAML frontmatter** to durable `https://...` URLs; omit links you do not have. Add separate Markdown sections for the sessions' abstracts and takeaways.
    - For a jointly presented session, each speaker adds it to their own folder using the **exact** agenda title and lists the other presenters' GitHub usernames in that session's `coSpeakers:` (never yourself). Each co-speaker opens their own PR; do not edit another speaker's folder. CI warns, without failing, when a listed co-speaker's file is missing, does not list you back, or uses a slightly different title, and when a title is not in `agenda.md`. Cc your co-speakers on your PR (the job summary lists them).
    - Hackmum currently reads only the top-level session and its resources. An unmerged and undeployed blog branch imports additional sessions and co-speakers and displays sessions without resource URLs; until it ships, those details may not appear on the website. Body-only Markdown links do not appear automatically.
-   - Prefer Speaker Deck / YouTube / GitHub repo URLs. If a PDF must live in git, also set `slides:` to its durable `raw.githubusercontent.com` URL after the file is on `main`.
-   - Optional: add the final published speaker card as `card.jpg` (or `card.webp`) and set `card:` in frontmatter. Target ≤ 500 KB (maximum 1 MB).
-   - Other local session files belong in `assets/` only when a durable public URL does not exist (≤ 25 MB; CI warns above that size).
+   - Prefer Speaker Deck / YouTube / GitHub repo URLs. Do not commit `.pdf`, `.pptx`, `.jpg`, `.webp`, or other media/binary files or files > 500 KB—CI blocks them.
    - Do not edit organizer `media/` or shared marketing folders.
 4. **Submit a PR** that modifies **only** `speakers/<your-github-handle>/**`.
-   - Do not edit `README.md`, `agenda.md`, `recap.md`, `event.yml`, `contributors.md`, `media/`, or another speaker's folder.
+   - Do not edit `README.md`, `agenda.md`, `recap.md`, `event.yml`, `contributors.md`, `media/`, or another speaker's folder, and do not touch `.github/`, root files, or multiple unrelated event folders.
    - Use the speaker checklist in the PR template — confirm each resource URL is attached to the right session before requesting review.
 
 CI enforces this contract so maintainers can merge many speaker submissions without conflicts.
@@ -83,6 +151,7 @@ Keep personal data out of this archive. Do not commit attendee lists, emails, or
 | Label | Meaning |
 | --- | --- |
 | `organizer` | Maintainer or organizer work that may touch shared event files and speaker folders |
+| `allow-root-edit` | Organizer-only bypass allowing edits to `.github/`, root config files, or multiple event directories |
 | `speaker` | Speaker-owned folder only |
 | `community` | Community photos, notes, stories, highlights, social links, recaps, docs, and other knowledge-base improvements |
 
