@@ -72,7 +72,10 @@ class Finding:
 
 
 def posix(path: str) -> str:
-    return path.replace("\\", "/").strip().lstrip("./")
+    cleaned = path.replace("\\", "/").strip()
+    while cleaned.startswith("./"):
+        cleaned = cleaned[2:]
+    return cleaned.lstrip("/")
 
 
 def parse_labels(raw: str) -> set[str]:

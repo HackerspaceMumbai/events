@@ -97,7 +97,10 @@ class DirectoryScopeGuardTests(unittest.TestCase):
             with self.subTest(bad_path=bad_path):
                 findings = check_directory_scope([PRFile(filename=bad_path, status="modified")], set())
                 self.assertEqual(len(findings), 1)
+                self.assertEqual(findings[0].path, bad_path)
                 self.assertIn("allow-root-edit", findings[0].message)
+                if bad_path.startswith(".github/"):
+                    self.assertIn("under `.github/`", findings[0].message)
 
     def test_blocks_multiple_unrelated_event_directories(self) -> None:
         files = [
