@@ -279,9 +279,27 @@ def warn_large_files(root: Path, files: list[Path] | None) -> int:
     return warnings
 
 
-def validate_speaker_session_layout(events_root: Path) -> list[str]:
+def speaker_layout_error(path: Path) -> str:
+    rel = path.as_posix()
+    name = path.name
+    if path.suffix.lower() in SESSION_BINARY_SUFFIXES:
+        return (
+            f"{rel}: session binaries must live under `speakers/<handle>/assets/`, "
+            f"not beside `speaker.md`. Move to `assets/{name}` "
+            f"({SPEAKER_ROOT_ALLOWLIST_HINT})."
+        )
+    return (
+        f"{rel}: {SPEAKER_ROOT_ALLOWLIST_HINT}. "
+        f"Move session files under `assets/` or remove `{name}`."
+    )
+
+
+def validate_speaker_session_layout(
+    events_root: Path, tracked_files: list[Path] | None = None
+) -> list[str]:
     """Enforce speaker-root layout: only docs/cards at root; session binaries under assets/."""
     errors: list[str] = []
+    seen: set[Path] = set()
     for speakers_dir in events_root.rglob("speakers"):
         if not speakers_dir.is_dir():
             continue
@@ -291,21 +309,28 @@ def validate_speaker_session_layout(events_root: Path) -> list[str]:
             for path in sorted(handle_dir.iterdir()):
                 if not path.is_file():
                     continue
-                name = path.name
-                if name.lower() in ALLOWED_SPEAKER_ROOT_FILES:
+                if path.name.lower() in ALLOWED_SPEAKER_ROOT_FILES:
                     continue
-                rel = path.as_posix()
-                if path.suffix.lower() in SESSION_BINARY_SUFFIXES:
-                    errors.append(
-                        f"{rel}: session binaries must live under `speakers/<handle>/assets/`, "
-                        f"not beside `speaker.md`. Move to `assets/{name}` "
-                        f"({SPEAKER_ROOT_ALLOWLIST_HINT})."
-                    )
-                else:
-                    errors.append(
-                        f"{rel}: {SPEAKER_ROOT_ALLOWLIST_HINT}. "
-                        f"Move session files under `assets/` or remove `{name}`."
-                    )
+                seen.add(path.resolve())
+                errors.append(speaker_layout_error(path))
+
+    if tracked_files is not None:
+        root = events_root.parent
+        for rel_path in sorted(tracked_files, key=lambda item: item.as_posix()):
+            parts = rel_path.as_posix().split("/")
+            if "speakers" not in parts:
+                continue
+            idx = parts.index("speakers")
+            if len(parts) != idx + 3:
+                continue
+            handle, name = parts[idx + 1], parts[idx + 2]
+            if handle.startswith(".") or name.lower() in ALLOWED_SPEAKER_ROOT_FILES:
+                continue
+            full_path = root / rel_path
+            if full_path.resolve() in seen:
+                continue
+            seen.add(full_path.resolve())
+            errors.append(speaker_layout_error(full_path))
     return errors
 
 
@@ -662,12 +687,23 @@ def main() -> int:
         type=Path,
         help="File containing newline-separated changed paths",
     )
+    parser.add_argument(
+        "--tracked-files-from",
+        type=Path,
+        help="File containing newline-separated tracked paths under events/ (for sparse checkouts)",
+    )
     args = parser.parse_args()
     root = args.root.resolve()
     events_root = root / "events"
     if not events_root.is_dir():
         print("No events/ directory found; nothing to validate.")
         return 0
+
+    tracked_files = (
+        parse_changed_files(args.tracked_files_from.read_text(encoding="utf-8"))
+        if args.tracked_files_from is not None
+        else None
+    )
 
     errors: list[str] = []
     event_files = collect_event_files(events_root)
@@ -676,7 +712,7 @@ def main() -> int:
     for path in event_files:
         errors.extend(validate_event(path, events_root))
 
-    errors.extend(validate_speaker_session_layout(events_root))
+    errors.extend(validate_speaker_session_layout(events_root, tracked_files=tracked_files))
     errors.extend(validate_all_speaker_sessions(events_root))
 
     changed_raw = args.changed_files

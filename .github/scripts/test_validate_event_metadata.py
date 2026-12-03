@@ -54,6 +54,16 @@ class SpeakerSessionLayoutTests(unittest.TestCase):
         self.assertTrue(any("deck.pdf" in error for error in errors), errors)
         self.assertTrue(any("readme.md" in error and ".gitkeep" in error for error in errors), errors)
 
+    def test_sparse_omitted_tracked_file_at_speaker_root_is_rejected(self) -> None:
+        (self.speaker_dir / "speaker.md").write_text("---\nname: A\n---\n", encoding="utf-8")
+        tracked = [
+            Path("events/2026/2026-01-01-sample/speakers/alice/slides.ppt"),
+            Path("events/2026/2026-01-01-sample/speakers/alice/assets/slides.ppt"),
+        ]
+        errors = validate_speaker_session_layout(self._tmpdir / "events", tracked_files=tracked)
+        self.assertEqual(len(errors), 1, errors)
+        self.assertIn("slides.ppt", errors[0])
+
 
 class SpeakerSessionMetadataTests(unittest.TestCase):
     def setUp(self) -> None:

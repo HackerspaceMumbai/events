@@ -38,12 +38,12 @@
 ## Community checklist
 
 - [ ] Paths are under my own handle only:
-  - `community/photos/<my-handle>/**`
+  - `community/photos/<my-handle>/README.md` (links to external public albums; no image binaries)
   - `community/notes/<my-handle>.md`
   - `community/stories/<my-handle>.md`
   - `community/highlights/<my-handle>.md`
   - `community/social/<my-handle>.md`
-- [ ] Photos: quality over quantity (≤20 recommended); each image ≤ 500 KB preferred (max 1 MB); no blurry/duplicate dumps
+- [ ] Added no raw images, videos, archives, or files larger than 500 KB (link public galleries/posts instead)
 - [ ] Social: public links only (LinkedIn, X/Twitter, blogs, videos, galleries); no private or gated URLs
 - [ ] No attendee lists, emails, or other private data
 - [ ] New links are public and durable

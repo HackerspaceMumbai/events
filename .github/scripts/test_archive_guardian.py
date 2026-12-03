@@ -10,6 +10,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 from archive_guardian import (
     BANNED_EXTENSIONS,
@@ -17,6 +18,7 @@ from archive_guardian import (
     PRFile,
     check_binary_and_size,
     check_directory_scope,
+    fetch_blob_size_via_gh,
     format_step_summary,
     parse_pr_files,
     run_guardian,
@@ -41,7 +43,13 @@ class BinaryAndSizeTests(unittest.TestCase):
         )
         self.assertEqual(findings, [])
 
-    def test_blocks_all_banned_extensions_even_when_small(self) -> None:
+    def test_blocks_all_banned_extensions_without_calling_blob_lookup(self) -> None:
+        calls: list[tuple[str, str]] = []
+
+        def fail_if_called(repo: str, sha: str) -> int | None:
+            calls.append((repo, sha))
+            return 1024
+
         for ext in sorted(BANNED_EXTENSIONS):
             with self.subTest(ext=ext):
                 path = f"events/2026/2026-11-28-demo/speakers/alice/file{ext}"
@@ -49,11 +57,32 @@ class BinaryAndSizeTests(unittest.TestCase):
                     [PRFile(filename=path, status="added", sha="abc123")],
                     self._tmpdir,
                     repo="HackerspaceMumbai/events",
-                    blob_size_lookup=lambda _repo, _sha: 1024,
+                    blob_size_lookup=fail_if_called,
                 )
                 self.assertEqual(len(findings), 1)
                 self.assertEqual(findings[0].check, "binary")
                 self.assertIn(ext, findings[0].message)
+        self.assertEqual(calls, [])
+
+    def test_fails_when_size_cannot_be_determined(self) -> None:
+        path = "events/2026/2026-11-28-demo/speakers/alice/huge.txt"
+        findings = check_binary_and_size(
+            [PRFile(filename=path, status="added", sha="deadbeef")],
+            self._tmpdir,
+            repo="HackerspaceMumbai/events",
+            blob_size_lookup=lambda _repo, _sha: None,
+        )
+        self.assertEqual(len(findings), 1)
+        self.assertEqual(findings[0].check, "binary")
+        self.assertIn("Unable to determine file size", findings[0].message)
+
+    def test_graphql_blob_lookup_parses_byte_size(self) -> None:
+        fake = subprocess.CompletedProcess(args=[], returncode=0, stdout="42100\n", stderr="")
+        with mock.patch("archive_guardian.subprocess.run", return_value=fake) as run_mock:
+            size = fetch_blob_size_via_gh("HackerspaceMumbai/events", "abc123")
+        self.assertEqual(size, 42100)
+        cmd = run_mock.call_args.args[0]
+        self.assertEqual(cmd[:3], ["gh", "api", "graphql"])
 
     def test_blocks_file_over_500_kb_via_blob_lookup_without_disk_blob(self) -> None:
         path = "events/2026/2026-11-28-demo/speakers/alice/huge.txt"

@@ -55,6 +55,9 @@ jobs:
         working-directory: .github/scripts
         run: python -m unittest test_validate_event_metadata.py -v
 
+      - name: List tracked event files
+        run: git ls-tree -r --name-only HEAD -- events/ > /tmp/tracked-events-files.txt
+
       - name: List changed files
         id: changed
         if: github.event_name == 'pull_request'
@@ -65,7 +68,10 @@ jobs:
       - name: Validate event metadata
         run: |
           if [ -f /tmp/changed-files.txt ]; then
-            python .github/scripts/validate_event_metadata.py --changed-files-from /tmp/changed-files.txt
+            python .github/scripts/validate_event_metadata.py \
+              --changed-files-from /tmp/changed-files.txt \
+              --tracked-files-from /tmp/tracked-events-files.txt
           else
-            python .github/scripts/validate_event_metadata.py
+            python .github/scripts/validate_event_metadata.py \
+              --tracked-files-from /tmp/tracked-events-files.txt
           fi

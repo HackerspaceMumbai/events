@@ -107,11 +107,33 @@ def parse_pr_files(raw_json: str) -> list[PRFile]:
 
 
 def fetch_blob_size_via_gh(repo: str, sha: str) -> int | None:
-    """Query exact blob byte size via GitHub Git Blobs API without downloading the blob."""
-    if not repo or not sha:
+    """Query exact blob byteSize via GitHub GraphQL API without downloading blob content."""
+    if not repo or not sha or "/" not in repo:
         return None
+    owner, name = repo.split("/", 1)
+    query = (
+        "query($owner: String!, $name: String!, $oid: GitObjectID!) {"
+        "  repository(owner: $owner, name: $name) {"
+        "    object(oid: $oid) { ... on Blob { byteSize } }"
+        "  }"
+        "}"
+    )
     result = subprocess.run(
-        ["gh", "api", f"repos/{repo}/git/blobs/{sha}", "--jq", ".size"],
+        [
+            "gh",
+            "api",
+            "graphql",
+            "-f",
+            f"query={query}",
+            "-F",
+            f"owner={owner}",
+            "-F",
+            f"name={name}",
+            "-F",
+            f"oid={sha}",
+            "--jq",
+            ".data.repository.object.byteSize // empty",
+        ],
         capture_output=True,
         text=True,
         check=False,
@@ -146,7 +168,7 @@ def check_binary_and_size(
     repo: str = "",
     blob_size_lookup: Callable[[str, str], int | None] | None = None,
 ) -> list[Finding]:
-    """Fail if any added or modified file exceeds 500 KB or uses a banned extension."""
+    """Fail if any added or modified file exceeds 500 KB, uses a banned extension, or has unknown size."""
     findings: list[Finding] = []
     for pr_file in pr_files:
         if pr_file.status == "removed":
@@ -164,8 +186,22 @@ def check_binary_and_size(
                     ),
                 )
             )
+            # Avoid fetching blob metadata for files already rejected by extension.
+            continue
+
         size = resolve_file_size(pr_file, root, repo=repo, blob_size_lookup=blob_size_lookup)
-        if size is not None and size > MAX_FILE_BYTES:
+        if size is None:
+            findings.append(
+                Finding(
+                    check="binary",
+                    path=pr_file.filename,
+                    message=(
+                        "Unable to determine file size for size-limit verification. "
+                        "Ensure the file is accessible and <= 500 KB (see CONTRIBUTING.md)."
+                    ),
+                )
+            )
+        elif size > MAX_FILE_BYTES:
             kb = size / 1024
             findings.append(
                 Finding(
@@ -480,5 +516,4 @@ def main() -> int:
 
 
 if __name__ == "__main__":
-    os.chdir(repo_root())
     raise SystemExit(main())

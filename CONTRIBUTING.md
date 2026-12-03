@@ -20,16 +20,18 @@ Best for minor bio, talk, or typo updates (or creating a single `speaker.md` fil
 
 ### Option B — Blobless Sparse Checkout (Recommended Local Flow)
 
-Works in both **Bash** and **PowerShell** (requires **Git 2.25+**). Replace `<YOUR-USERNAME>`, `<your-handle>`, and the example event folder (`events/2026/2026-11-28-github-universe-2026-recap-mumbai`) with your own:
+Works in both **Bash** and **PowerShell** (requires **Git 2.25+**). Replace `<YOUR-USERNAME>`, `<your-handle>`, and the example event folder (`events/2026/2026-11-28-github-universe-2026-recap-mumbai`) with your own.
+
+Using `--no-cone` with a Markdown/YAML allowlist **before** your first `git checkout` ensures you never download root images or heavy historical media from inside the event folder:
 
 ```bash
 # 1. Fork the repo on GitHub, then run a blobless, no-checkout clone
 git clone --filter=blob:none --no-checkout https://github.com/<YOUR-USERNAME>/events.git
 cd events
 
-# 2. Enable sparse checkout and select ONLY your event folder
-git sparse-checkout init --cone
-git sparse-checkout set events/2026/2026-11-28-github-universe-2026-recap-mumbai
+# 2. Enable sparse checkout (--no-cone) and select ONLY Markdown/YAML in your event folder
+git sparse-checkout init --no-cone
+git sparse-checkout set '/events/2026/2026-11-28-github-universe-2026-recap-mumbai/**/*.md' '/events/2026/2026-11-28-github-universe-2026-recap-mumbai/**/*.yml' '/templates/*.md'
 
 # 3. Check out the default branch and create your branch
 git checkout main
@@ -39,18 +41,18 @@ git checkout -b speaker/<your-handle>-<event-slug>
 Useful sparse-checkout helpers once cloned:
 
 ```bash
-# Add another folder (for example, templates/ or another event)
-git sparse-checkout add templates
+# Add another folder or pattern (for example, another event's Markdown/YAML files)
+git sparse-checkout add '/events/2026/2026-10-17-hacktoberfest-hack-day-mumbai/**/*.md'
 
 # Inspect which paths are currently checked out
 git sparse-checkout list
 ```
 
-If an individual event folder already contains heavy historical media, switch to `--no-cone` mode to exclude large binaries while keeping Markdown and YAML files:
+If you need non-media files inside an event folder while excluding all banned media/binary extensions before `git checkout main`:
 
 ```bash
 git sparse-checkout init --no-cone
-git sparse-checkout set '/events/2026/2026-11-28-github-universe-2026-recap-mumbai/**' '!*.jpg' '!*.png' '!*.mp4' '!*.pdf'
+git sparse-checkout set '/events/2026/2026-11-28-github-universe-2026-recap-mumbai/**' '!*.jpg' '!*.jpeg' '!*.png' '!*.gif' '!*.webp' '!*.mp4' '!*.mov' '!*.pptx' '!*.pdf' '!*.zip'
 ```
 
 ### Option C — Cherry-Picking an Existing Commit onto a Clean Sparse Branch
@@ -98,8 +100,7 @@ Create the event, add the agenda, add speakers, then publish.
 4. **Publish**
    - Open a Pull Request.
    - After the event, complete `recap.md` and `contributors.md` (include **Community Contributors** as submissions land).
-   - Prefer links over binaries in `resources/`.
-   - Archive final event branding under `media/` (`cover.jpg` strongly recommended; `banner.jpg` optional). Reference them from `event.yml` `assets`. Keep visual assets ≤ 500 KB when possible (maximum 1 MB). See [Visual Assets Archival Standard](docs/architecture-and-contracts.md#visual-assets-archival-standard).
+   - Link external media and resources (`gallery:` in `event.yml`, durable URLs in `resources/README.md` or `media/README.md`). Do not commit raw `.jpg`/`.png`/`.webp`/`.mp4`/`.pdf`/`.pptx` files or files `> 500 KB`—`Archive Guardian` blocks them on all PRs (even with `allow-root-edit`).
    - Invite attendees using [Event messaging](docs/event-messaging.md).
 
 ## Speaker workflow
@@ -133,8 +134,8 @@ Full guidelines: [docs/community-contributions.md](docs/community-contributions.
 Already shared publicly? Links to LinkedIn posts, X/Twitter threads, blogs, videos, and public photo albums are welcome — no file uploads required. That is the recommended path when you already posted elsewhere.
 
 1. **Find the event** under `events/YYYY/`.
-2. **Add your artifact** under your GitHub handle only:
-   - Photos: `community/photos/<your-github-handle>/` (README + `photos/`; ≤ 20 recommended; ≤ 500 KB preferred per image, max 1 MB)
+2. **Add your artifact** under your GitHub handle only (Markdown and links only—CI blocks image/binary uploads and files `> 500 KB`):
+   - Photos (link-only index): `community/photos/<your-github-handle>/README.md` linking to your external public photo album (do not commit `.jpg`/`.png`/`.webp` binaries)
    - Notes: `community/notes/<your-github-handle>.md` — start from [templates/community-notes-template.md](templates/community-notes-template.md)
    - Stories: `community/stories/<your-github-handle>.md` — start from [templates/community-story-template.md](templates/community-story-template.md)
    - Highlights: `community/highlights/<your-github-handle>.md` — start from [templates/community-highlight-template.md](templates/community-highlight-template.md)
