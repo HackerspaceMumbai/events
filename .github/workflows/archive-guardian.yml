@@ -13,6 +13,32 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  unit-tests:
+    name: Archive Guardian unit tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out PR scripts (blobless sparse checkout)
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+          filter: blob:none
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            .github/scripts/
+            schema/
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install PyYAML
+        run: pip install --quiet pyyaml==6.0.2
+
+      - name: Run PR Archive Guardian unit tests
+        working-directory: .github/scripts
+        run: python -m unittest test_archive_guardian.py -v
+
   guardian:
     name: Archive Guardian
     runs-on: ubuntu-latest
@@ -51,10 +77,6 @@ jobs:
 
       - name: Install PyYAML
         run: pip install --quiet pyyaml==6.0.2
-
-      - name: Run PR Archive Guardian unit tests
-        working-directory: .github/scripts
-        run: python -m unittest test_archive_guardian.py -v
 
       - name: Fetch PR changed files via GitHub API
         env:
