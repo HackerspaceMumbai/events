@@ -12,6 +12,7 @@ on:
 
 permissions:
   contents: read
+  pull-requests: read
 
 concurrency:
   group: verify-speaker-pr-${{ github.event.pull_request.number || github.ref }}
@@ -49,7 +50,7 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@v4
         with:
-          fetch-depth: 0
+          fetch-depth: 1
           filter: blob:none
           sparse-checkout-cone-mode: false
           sparse-checkout: |
@@ -81,10 +82,26 @@ jobs:
       - name: Collect PR metadata
         id: meta
         env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
           ACTOR: ${{ github.event.pull_request.user.login }}
           ASSOCIATION: ${{ github.event.pull_request.author_association }}
         run: |
-          git diff --name-only --diff-filter=ACMRD "${{ github.event.pull_request.base.sha }}"...HEAD > /tmp/changed-files.txt
+          set -euo pipefail
+          gh api --paginate \
+            "repos/${GITHUB_REPOSITORY}/pulls/${PR_NUMBER}/files?per_page=100" \
+            --jq '.[] | {filename, previous_filename}' \
+            | jq -s '.' > /tmp/pr-files.json
+
+          fetched_count=$(jq 'length' /tmp/pr-files.json)
+          expected_count=$(jq -r '.pull_request.changed_files' "$GITHUB_EVENT_PATH")
+          if [ "$fetched_count" != "$expected_count" ]; then
+            echo "::error::Incomplete changed-file inventory: fetched ${fetched_count} file(s), expected ${expected_count} (GitHub caps /pulls/files at 3,000 files)."
+            exit 1
+          fi
+
+          jq -r '.[] | .filename, (.previous_filename // empty)' /tmp/pr-files.json \
+            | sort -u > /tmp/changed-files.txt
           jq -r '.pull_request.body // ""' "$GITHUB_EVENT_PATH" > /tmp/pr-body.md
           labels=$(jq -r '[.pull_request.labels[].name] | join(",")' "$GITHUB_EVENT_PATH")
           echo "labels=$labels" >> "$GITHUB_OUTPUT"
