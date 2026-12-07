@@ -22,8 +22,10 @@ See [CONTRIBUTING.md](CONTRIBUTING.md#quick-start-for-speakers-no-full-clone-nee
 ### Speaker PRs
 When submitting or updating a speaker entry:
 - **Edit ONLY** `events/YYYY/<event-slug>/speakers/<pr-author-handle>/**`, where `<pr-author-handle>` matches the PR author's GitHub username.
-- **Never modify** `event.yml`, `README.md`, `agenda.md`, `recap.md`, `contributors.md`, `.github/`, root files, multiple event directories, or another speaker's folder (unless the PR is from a repository maintainer or explicitly carries the `organizer` / `allow-root-edit` label).
-- **Speaker root allowlist** (`speakers/<handle>/`): only `speaker.md`, optional `card.jpg`/`card.webp`, `readme.md`, and `.gitkeep`.
+- **Never modify** `event.yml`, `README.md`, `agenda.md`, `recap.md`, `contributors.md`, `.github/`, root files, multiple event directories, or another speaker's folder:
+  - Maintainer status or the `organizer` label bypasses only the speaker-folder path check in `Verify speaker PR`.
+  - Editing `.github/`, root files, non-`events/` directories, or multiple event folders **always requires the `allow-root-edit` label** (`Archive Guardian`).
+- **Speaker root layout & binaries** (`speakers/<handle>/`): `validate_event_metadata.py` permits only `speaker.md`, `readme.md`, `.gitkeep`, and historical `card.jpg`/`card.webp`, **but `Archive Guardian` blocks committing `.jpg`/`.webp` binaries on PRs**. Do not commit local `card.jpg`/`card.webp` files—use an external `https://` image URL if applicable.
 - **Session decks (`assets/`)**: local `.pdf` and `.pptx` files are allowed **only** under `speakers/<handle>/assets/` and must be **25 MB or smaller**.
 - **All other files**: raw images, videos, archives, and any non-asset file **> 500 KB** are blocked by `Archive Guardian`. Prefer durable `https://` links over committing binaries.
 

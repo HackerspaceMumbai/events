@@ -88,8 +88,30 @@ def extract_section(body: str, heading_prefix: str) -> str | None:
     return "\n".join(collected)
 
 
-def validate_pr_checklist(body: str) -> list[str]:
-    """Require `- [x] Speaker:` and all `## Speaker checklist` items checked in the PR body."""
+def normalize_item(text: str) -> str:
+    return " ".join(text.split())
+
+
+def load_required_speaker_checklist(template_path: Path) -> list[str]:
+    """Load mandatory `## Speaker checklist` items from the PR template."""
+    if not template_path.is_file():
+        return []
+    section = extract_section(template_path.read_text(encoding="utf-8"), "Speaker checklist")
+    if not section:
+        return []
+    items: list[str] = []
+    for line in section.splitlines():
+        match = CHECKBOX_RE.match(line)
+        if match:
+            items.append(normalize_item(match.group(2)))
+    return items
+
+
+def validate_pr_checklist(
+    body: str,
+    required_items: list[str] | None = None,
+) -> list[str]:
+    """Require `- [x] Speaker:` and all mandatory `## Speaker checklist` items checked in the PR body."""
     if not body or not body.strip():
         return [
             "Pull request description is empty. Populate `.github/PULL_REQUEST_TEMPLATE.md`, "
@@ -132,6 +154,21 @@ def validate_pr_checklist(body: str) -> list[str]:
         )
         return errors
 
+    expected = (
+        required_items
+        if required_items is not None
+        else load_required_speaker_checklist(repo_root() / ".github" / "PULL_REQUEST_TEMPLATE.md")
+    )
+    present_by_text = {normalize_item(label): state.lower() == "x" for state, label in items}
+    missing = [req for req in expected if req not in present_by_text]
+    if missing:
+        errors.append(
+            f"{len(missing)} required item(s) in `## Speaker checklist` were removed or altered. "
+            "Restore the full checklist from `.github/PULL_REQUEST_TEMPLATE.md`:"
+        )
+        for req in missing:
+            errors.append(f"Missing required speaker checklist item: {req}")
+
     unchecked = [label for state, label in items if state.lower() != "x"]
     if unchecked:
         errors.append(
@@ -151,6 +188,7 @@ def validate(
     maintainers: set[str],
     association: str = "",
     pr_body: str | None = None,
+    required_checklist_items: list[str] | None = None,
 ) -> tuple[list[str], list[str]]:
     """Return (path_errors, checklist_errors) for a PR."""
     actor_l = actor.lower()
@@ -192,7 +230,11 @@ def validate(
             "or open the PR as a repository maintainer / org member."
         )
 
-    checklist_errors = validate_pr_checklist(pr_body) if pr_body is not None else []
+    checklist_errors = (
+        validate_pr_checklist(pr_body, required_items=required_checklist_items)
+        if pr_body is not None
+        else []
+    )
     return path_errors, checklist_errors
 
 
@@ -253,6 +295,11 @@ def main() -> int:
     parser.add_argument("--pr-body", default=None, help="Pull request Markdown body")
     parser.add_argument("--pr-body-from", type=Path, help="File containing pull request Markdown body")
     parser.add_argument("--codeowners", type=Path, default=repo_root() / ".github" / "CODEOWNERS")
+    parser.add_argument(
+        "--template",
+        type=Path,
+        default=repo_root() / ".github" / "PULL_REQUEST_TEMPLATE.md",
+    )
     args = parser.parse_args()
 
     raw_files = args.files or ""
@@ -261,6 +308,7 @@ def main() -> int:
     files = [line.strip() for line in raw_files.splitlines() if line.strip()]
     labels = parse_labels(args.labels)
     maintainers = codeowners_handles(args.codeowners)
+    required_checklist_items = load_required_speaker_checklist(args.template)
 
     pr_body = args.pr_body
     if args.pr_body_from is not None:
@@ -281,6 +329,7 @@ def main() -> int:
         maintainers,
         args.association,
         pr_body=pr_body,
+        required_checklist_items=required_checklist_items,
     )
     write_step_summary(
         path_errors,

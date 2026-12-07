@@ -125,6 +125,22 @@ class SpeakerChecklistTests(unittest.TestCase):
         errors = validate_pr_checklist(body)
         self.assertTrue(any("missing `## Speaker checklist`" in e for e in errors), errors)
 
+    def test_deleted_mandatory_checklist_item_fails(self) -> None:
+        body = VALID_PR_BODY.replace("- [x] I have requested at least one reviewer\n", "")
+        errors = validate_pr_checklist(body)
+        self.assertTrue(any("removed or altered" in e for e in errors), errors)
+        self.assertTrue(any("I have requested at least one reviewer" in e for e in errors), errors)
+
+    def test_single_custom_checked_item_does_not_bypass_gate(self) -> None:
+        body = (
+            "## What kind of change is this?\n\n"
+            "- [x] Speaker: my `speakers/<github-handle>/` folder only\n\n"
+            "## Speaker checklist\n\n"
+            "- [x] Done\n"
+        )
+        errors = validate_pr_checklist(body)
+        self.assertTrue(any("12 required item(s)" in e for e in errors), errors)
+
     def test_cli_writes_step_summary_and_annotations_on_failure(self) -> None:
         tmp = Path(tempfile.mkdtemp())
         try:

@@ -18,6 +18,30 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  unit-tests:
+    name: Speaker PR unit tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out PR scripts (blobless sparse checkout)
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+          filter: blob:none
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            .github/scripts/
+            .github/CODEOWNERS
+            .github/PULL_REQUEST_TEMPLATE.md
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Run speaker PR gate unit tests
+        working-directory: .github/scripts
+        run: python -m unittest test_verify_speaker_pr.py -v
+
   speaker-contract:
     name: speakers may only edit their own folder
     runs-on: ubuntu-latest
@@ -36,7 +60,7 @@ jobs:
             README.md
             CONTRIBUTING.md
 
-      - name: Check out trusted base scripts
+      - name: Check out trusted base scripts and governance files
         uses: actions/checkout@v4
         with:
           ref: ${{ github.event.pull_request.base.sha }}
@@ -46,15 +70,13 @@ jobs:
           sparse-checkout-cone-mode: false
           sparse-checkout: |
             .github/scripts/
+            .github/CODEOWNERS
+            .github/PULL_REQUEST_TEMPLATE.md
 
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-
-      - name: Run speaker PR gate unit tests
-        working-directory: .github/scripts
-        run: python -m unittest test_verify_speaker_pr.py -v
 
       - name: Collect PR metadata
         id: meta
@@ -81,20 +103,25 @@ jobs:
         run: |
           if [ -f ".trusted-ci/.github/scripts/verify_speaker_pr.py" ]; then
             script=".trusted-ci/.github/scripts/verify_speaker_pr.py"
+            codeowners=".trusted-ci/.github/CODEOWNERS"
+            template=".trusted-ci/.github/PULL_REQUEST_TEMPLATE.md"
           else
             script=".github/scripts/verify_speaker_pr.py"
+            codeowners=".github/CODEOWNERS"
+            template=".github/PULL_REQUEST_TEMPLATE.md"
           fi
+
+          args=(
+            --actor "$ACTOR"
+            --labels "$LABELS"
+            --association "$ASSOCIATION"
+            --files-from /tmp/changed-files.txt
+            --codeowners "$codeowners"
+          )
           if grep -q -- '--pr-body-from' "$script"; then
-            python "$script" \
-              --actor "$ACTOR" \
-              --labels "$LABELS" \
-              --association "$ASSOCIATION" \
-              --files-from /tmp/changed-files.txt \
-              --pr-body-from /tmp/pr-body.md
-          else
-            python "$script" \
-              --actor "$ACTOR" \
-              --labels "$LABELS" \
-              --association "$ASSOCIATION" \
-              --files-from /tmp/changed-files.txt
+            args+=(--pr-body-from /tmp/pr-body.md)
           fi
+          if grep -q -- '--template' "$script" && [ -f "$template" ]; then
+            args+=(--template "$template")
+          fi
+          python "$script" "${args[@]}"

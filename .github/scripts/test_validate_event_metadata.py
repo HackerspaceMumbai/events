@@ -121,7 +121,7 @@ class SpeakerSessionMetadataTests(unittest.TestCase):
                 self.assertTrue(any("additionalSessions" in error for error in errors), errors)
 
     def test_first_session_urls_must_be_valid_https(self) -> None:
-        for value in ("http://example.com/slides", "https://", "42"):
+        for value in ("http://example.com/slides", "https://", "https://example..com/slides", "42"):
             with self.subTest(value=value):
                 self.write_speaker(f"sessionTitle: First talk\nslides: {value}")
                 errors = validate_speaker_sessions(self.speaker_file)

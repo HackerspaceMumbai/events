@@ -342,6 +342,7 @@ def is_https_url(value: object) -> bool:
         return (
             url.scheme == "https"
             and bool(url.hostname)
+            and all(bool(label) for label in url.hostname.split("."))
             and url.username is None
             and url.password is None
             and (url.port is None or 1 <= url.port <= 65535)

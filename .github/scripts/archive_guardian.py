@@ -25,6 +25,7 @@ from validate_event_metadata import (  # noqa: E402
     SERIES_FOLDER,
     SINGLE_FOLDER,
     SPEAKER_ROOT_ALLOWLIST_HINT,
+    STOP_FOLDER,
     collect_event_files,
     co_speaker_warnings,
     display_path,
@@ -216,16 +217,16 @@ def is_speaker_asset_path(path: str) -> bool:
     if event_dir_key(path) is None:
         return False
     parts = posix(path).split("/")
-    try:
-        idx = parts.index("speakers")
-    except ValueError:
+    # Event root is events/YYYY/<event-slug> (3 segments). Speaker dir must sit
+    # directly beneath the event root or a stop-NN-slug child of a series event.
+    if len(parts) >= 7 and parts[3] == "speakers":
+        speaker_idx = 3
+    elif len(parts) >= 8 and STOP_FOLDER.match(parts[3]) and parts[4] == "speakers":
+        speaker_idx = 4
+    else:
         return False
-    return (
-        len(parts) >= idx + 4
-        and bool(parts[idx + 1])
-        and not parts[idx + 1].startswith(".")
-        and parts[idx + 2] == "assets"
-    )
+    handle = parts[speaker_idx + 1]
+    return bool(handle) and not handle.startswith(".") and parts[speaker_idx + 2] == "assets"
 
 
 def check_binary_and_size(
