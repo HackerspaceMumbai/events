@@ -15,6 +15,7 @@ from unittest import mock
 from archive_guardian import (
     BANNED_EXTENSIONS,
     MAX_FILE_BYTES,
+    MAX_SPEAKER_ASSET_BYTES,
     PRFile,
     check_binary_and_size,
     check_directory_scope,
@@ -111,6 +112,59 @@ class BinaryAndSizeTests(unittest.TestCase):
             self._tmpdir,
         )
         self.assertEqual(findings, [])
+
+    def test_allows_pdf_and_pptx_under_speaker_assets_up_to_25_mb(self) -> None:
+        for path in (
+            "events/2026/2026-11-28-demo/speakers/alice/assets/deck.pdf",
+            "events/2026/2026-11-28-demo/speakers/alice/assets/nested/slides.pptx",
+            "events/2026/2026-02-tour/stop-01-mumbai/speakers/alice/assets/deck.pdf",
+        ):
+            with self.subTest(path=path):
+                findings = check_binary_and_size(
+                    [PRFile(filename=path, status="added", size=MAX_SPEAKER_ASSET_BYTES)],
+                    self._tmpdir,
+                )
+                self.assertEqual(findings, [])
+
+    def test_blocks_nested_speakers_path_outside_event_speaker_tree(self) -> None:
+        path = "events/2026/2026-11-28-demo/community/notes/speakers/alice/assets/deck.pdf"
+        findings = check_binary_and_size(
+            [PRFile(filename=path, status="added", size=1024)],
+            self._tmpdir,
+        )
+        self.assertEqual(len(findings), 1)
+        self.assertIn("Banned media/binary extension `.pdf`", findings[0].message)
+
+    def test_blocks_speaker_assets_over_25_mb(self) -> None:
+        path = "events/2026/2026-11-28-demo/speakers/alice/assets/deck.pdf"
+        findings = check_binary_and_size(
+            [PRFile(filename=path, status="added", size=MAX_SPEAKER_ASSET_BYTES + 1)],
+            self._tmpdir,
+        )
+        self.assertEqual(len(findings), 1)
+        self.assertIn("25 MB", findings[0].message)
+
+    def test_blocks_non_deck_binaries_even_under_speaker_assets(self) -> None:
+        path = "events/2026/2026-11-28-demo/speakers/alice/assets/photo.jpg"
+        findings = check_binary_and_size(
+            [PRFile(filename=path, status="added", size=1024)],
+            self._tmpdir,
+        )
+        self.assertEqual(len(findings), 1)
+        self.assertIn("Banned media/binary extension `.jpg`", findings[0].message)
+
+    def test_blocks_pdf_outside_speaker_assets(self) -> None:
+        for path in (
+            "events/2026/2026-11-28-demo/speakers/alice/deck.pdf",
+            "events/2026/2026-11-28-demo/community/notes/deck.pdf",
+        ):
+            with self.subTest(path=path):
+                findings = check_binary_and_size(
+                    [PRFile(filename=path, status="added", size=1024)],
+                    self._tmpdir,
+                )
+                self.assertEqual(len(findings), 1)
+                self.assertIn("Banned media/binary extension `.pdf`", findings[0].message)
 
 
 class DirectoryScopeGuardTests(unittest.TestCase):

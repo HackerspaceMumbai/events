@@ -342,6 +342,7 @@ def is_https_url(value: object) -> bool:
         return (
             url.scheme == "https"
             and bool(url.hostname)
+            and all(bool(label) for label in url.hostname.split("."))
             and url.username is None
             and url.password is None
             and (url.port is None or 1 <= url.port <= 65535)
@@ -426,6 +427,10 @@ def validate_speaker_sessions(path: Path) -> list[str]:
     errors: list[str] = []
     if not is_nonempty_string(data.get("sessionTitle")):
         errors.append(f"{rel}: `sessionTitle` for the first session must be a non-empty string")
+    for resource in ("slides", "repository", "recording"):
+        value = data.get(resource)
+        if value not in (None, "") and not is_https_url(value):
+            errors.append(f"{rel}: `first session` field `{resource}` must be an https URL")
 
     sessions = data.get("additionalSessions", [])
     if "additionalSessions" in data and not isinstance(sessions, list):

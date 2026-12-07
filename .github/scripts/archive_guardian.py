@@ -25,6 +25,7 @@ from validate_event_metadata import (  # noqa: E402
     SERIES_FOLDER,
     SINGLE_FOLDER,
     SPEAKER_ROOT_ALLOWLIST_HINT,
+    STOP_FOLDER,
     collect_event_files,
     co_speaker_warnings,
     display_path,
@@ -37,6 +38,8 @@ from validate_event_metadata import (  # noqa: E402
 )
 
 MAX_FILE_BYTES = 500 * 1024  # 500 KB
+MAX_SPEAKER_ASSET_BYTES = 25 * 1024 * 1024  # 25 MB
+SPEAKER_ASSET_EXTENSIONS = frozenset({".pdf", ".pptx"})
 BANNED_EXTENSIONS = frozenset(
     {
         # Images and raw/design graphics
@@ -209,33 +212,54 @@ def resolve_file_size(
     return lookup(repo, pr_file.sha)
 
 
+def is_speaker_asset_path(path: str) -> bool:
+    """Return True when path lives under events/.../speakers/<handle>/assets/<file>."""
+    if event_dir_key(path) is None:
+        return False
+    parts = posix(path).split("/")
+    # Event root is events/YYYY/<event-slug> (3 segments). Speaker dir must sit
+    # directly beneath the event root or a stop-NN-slug child of a series event.
+    if len(parts) >= 7 and parts[3] == "speakers":
+        speaker_idx = 3
+    elif len(parts) >= 8 and STOP_FOLDER.match(parts[3]) and parts[4] == "speakers":
+        speaker_idx = 4
+    else:
+        return False
+    handle = parts[speaker_idx + 1]
+    return bool(handle) and not handle.startswith(".") and parts[speaker_idx + 2] == "assets"
+
+
 def check_binary_and_size(
     pr_files: list[PRFile],
     root: Path,
     repo: str = "",
     blob_size_lookup: Callable[[str, str], int | None] | None = None,
 ) -> list[Finding]:
-    """Fail if any added or modified file exceeds 500 KB, uses a banned extension, or has unknown size."""
+    """Fail on banned binaries or files > 500 KB (except .pdf/.pptx <= 25 MB under speakers/<handle>/assets/)."""
     findings: list[Finding] = []
     for pr_file in pr_files:
         if pr_file.status == "removed":
             continue
         ext = Path(pr_file.filename).suffix.lower()
-        if ext in BANNED_EXTENSIONS:
+        is_speaker_asset = is_speaker_asset_path(pr_file.filename) and ext in SPEAKER_ASSET_EXTENSIONS
+        if ext in BANNED_EXTENSIONS and not is_speaker_asset:
             findings.append(
                 Finding(
                     check="binary",
                     path=pr_file.filename,
                     message=(
                         f"Banned media/binary extension `{ext}`. Do not commit photos, videos, "
-                        "archives, or slide decks to Git; host them externally and link the "
-                        "`https://` URL in `speaker.md` or `community/social/` (see CONTRIBUTING.md)."
+                        "archives, or root binaries to Git; host them externally and link the "
+                        "`https://` URL in `speaker.md` (local `.pdf`/`.pptx` <= 25 MB are allowed "
+                        "only under `speakers/<handle>/assets/`, see CONTRIBUTING.md)."
                     ),
                 )
             )
             # Avoid fetching blob metadata for files already rejected by extension.
             continue
 
+        limit_bytes = MAX_SPEAKER_ASSET_BYTES if is_speaker_asset else MAX_FILE_BYTES
+        limit_label = "25 MB" if is_speaker_asset else "500 KB"
         size = resolve_file_size(pr_file, root, repo=repo, blob_size_lookup=blob_size_lookup)
         if size is None:
             findings.append(
@@ -243,21 +267,29 @@ def check_binary_and_size(
                     check="binary",
                     path=pr_file.filename,
                     message=(
-                        "Unable to determine file size for size-limit verification. "
-                        "Ensure the file is accessible and <= 500 KB (see CONTRIBUTING.md)."
+                        f"Unable to determine file size for size-limit verification. "
+                        f"Ensure the file is accessible and <= {limit_label} (see CONTRIBUTING.md)."
                     ),
                 )
             )
-        elif size > MAX_FILE_BYTES:
-            kb = size / 1024
+        elif size > limit_bytes:
+            if is_speaker_asset:
+                mb = size / (1024 * 1024)
+                detail = (
+                    f"File is {mb:.1f} MB, exceeding the 25 MB limit for speaker assets. "
+                    "Compress the file or host it externally and link the URL instead (see CONTRIBUTING.md)."
+                )
+            else:
+                kb = size / 1024
+                detail = (
+                    f"File is {kb:.1f} KB, exceeding the 500 KB limit. Remove large files "
+                    "or host them externally and link the URL instead (see CONTRIBUTING.md)."
+                )
             findings.append(
                 Finding(
                     check="binary",
                     path=pr_file.filename,
-                    message=(
-                        f"File is {kb:.1f} KB, exceeding the 500 KB limit. Remove large files "
-                        "or host them externally and link the URL instead (see CONTRIBUTING.md)."
-                    ),
+                    message=detail,
                 )
             )
     return findings
@@ -492,7 +524,7 @@ def format_step_summary(findings: list[Finding], labels: set[str], repo: str) ->
         "",
         "| Check | Status | Rule |",
         "| --- | --- | --- |",
-        f"| Binary & Size Blocker | {status_cell('binary')} | No files > 500 KB or banned media/binary extensions |",
+        f"| Binary & Size Blocker | {status_cell('binary')} | No files > 500 KB or banned binaries (`.pdf`/`.pptx` <= 25 MB allowed under `speakers/<handle>/assets/`) |",
         f"| Directory Scope Guard | {status_cell('scope')} | Single event folder only; no `.github/` or root edits{bypass_note} |",
         f"| Metadata & Schema Validation | {status_cell('metadata')} | Valid `event.yml`, speaker layout, and YAML frontmatter |",
         "",

@@ -74,9 +74,9 @@ git cherry-pick --abort
 
 ### Media & File Size Rules
 
-- **Do not commit raw photos, videos, or slide decks (`> 500 KB`) to Git.**
-- CI strictly blocks any PR that adds or modifies a file **larger than 500 KB** or uses a banned media/binary extension (such as `.jpg`, `.jpeg`, `.png`, `.gif`, `.webp`, `.bmp`, `.svg`, `.mp4`, `.mov`, `.pptx`, `.pdf`, or `.zip`).
-- Host slides, code, recordings, and photos externally (Speaker Deck, Google Slides, YouTube, GitHub repositories, or public galleries) and link their durable `https://` URLs in `speaker.md` YAML frontmatter (`slides:`, `repository:`, `recording:`) or follow the organizer/community attribution manifest process (`community/social/<your-github-handle>.md`, `media/README.md`).
+- **Do not commit raw photos, videos, archives, or files `> 500 KB` to Git** (except local `.pdf`/`.pptx` session decks `<= 25 MB` under `speakers/<your-github-handle>/assets/`).
+- CI (`Archive Guardian`) blocks any PR that adds or modifies a file larger than 500 KB outside `speakers/<handle>/assets/`, uses banned media/binary extensions (`.jpg`, `.jpeg`, `.png`, `.gif`, `.webp`, `.bmp`, `.svg`, `.mp4`, `.mov`, `.zip`, etc.), places `.pdf`/`.pptx` outside `speakers/<handle>/assets/`, or exceeds 25 MB for a speaker asset.
+- Prefer hosting slides, code, recordings, and photos externally (Speaker Deck, Google Slides, YouTube, GitHub repositories, or public galleries) and linking their durable `https://` URLs in `speaker.md` YAML frontmatter (`slides:`, `repository:`, `recording:`) or following the organizer/community attribution manifest process (`community/social/<your-github-handle>.md`, `media/README.md`).
 
 ## Organizer workflow
 
@@ -117,7 +117,7 @@ Find the event, create your folder, add your sessions and resources, then submit
    - Set resource fields in `speaker.md` **YAML frontmatter** to durable `https://...` URLs; omit links you do not have. Add separate Markdown sections for the sessions' abstracts and takeaways.
    - For a jointly presented session, each speaker adds it to their own folder using the **exact** agenda title and lists the other presenters' GitHub usernames in that session's `coSpeakers:` (never yourself). Each co-speaker opens their own PR; do not edit another speaker's folder. CI warns, without failing, when a listed co-speaker's file is missing, does not list you back, or uses a slightly different title, and when a title is not in `agenda.md`. Cc your co-speakers on your PR (the job summary lists them).
    - Hackmum currently reads only the top-level session and its resources. An unmerged and undeployed blog branch imports additional sessions and co-speakers and displays sessions without resource URLs; until it ships, those details may not appear on the website. Body-only Markdown links do not appear automatically.
-   - Prefer Speaker Deck / YouTube / GitHub repo URLs. Do not commit `.pdf`, `.pptx`, `.jpg`, `.webp`, or other media/binary files or files > 500 KB—CI blocks them.
+   - Prefer Speaker Deck / YouTube / GitHub repo `https://` URLs. If a public host is unavailable, local `.pdf` or `.pptx` files (`<= 25 MB`) are allowed **only** under `speakers/<your-github-handle>/assets/`. Do not commit `.jpg`, `.webp`, videos, archives, or other files `> 500 KB`—CI blocks them.
    - Do not edit organizer `media/` or shared marketing folders.
 4. **Submit a PR** that modifies **only** `speakers/<your-github-handle>/**`.
    - Do not edit `README.md`, `agenda.md`, `recap.md`, `event.yml`, `contributors.md`, `media/`, or another speaker's folder, and do not touch `.github/`, root files, or multiple unrelated event folders.

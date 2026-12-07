@@ -5,7 +5,9 @@ on:
     types: [opened, synchronize, reopened, edited, labeled, unlabeled]
     paths:
       - "events/**"
+      - ".github/PULL_REQUEST_TEMPLATE.md"
       - ".github/scripts/verify_speaker_pr.py"
+      - ".github/scripts/test_verify_speaker_pr.py"
       - ".github/workflows/verify-speaker-pr.yml"
 
 permissions:
@@ -16,6 +18,30 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  unit-tests:
+    name: Speaker PR unit tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out PR scripts (blobless sparse checkout)
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+          filter: blob:none
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            .github/scripts/
+            .github/CODEOWNERS
+            .github/PULL_REQUEST_TEMPLATE.md
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Run speaker PR gate unit tests
+        working-directory: .github/scripts
+        run: python -m unittest test_verify_speaker_pr.py -v
+
   speaker-contract:
     name: speakers may only edit their own folder
     runs-on: ubuntu-latest
@@ -34,6 +60,19 @@ jobs:
             README.md
             CONTRIBUTING.md
 
+      - name: Check out trusted base scripts and governance files
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          path: .trusted-ci
+          fetch-depth: 1
+          filter: blob:none
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            .github/scripts/
+            .github/CODEOWNERS
+            .github/PULL_REQUEST_TEMPLATE.md
+
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
@@ -46,6 +85,7 @@ jobs:
           ASSOCIATION: ${{ github.event.pull_request.author_association }}
         run: |
           git diff --name-only --diff-filter=ACMRD "${{ github.event.pull_request.base.sha }}"...HEAD > /tmp/changed-files.txt
+          jq -r '.pull_request.body // ""' "$GITHUB_EVENT_PATH" > /tmp/pr-body.md
           labels=$(jq -r '[.pull_request.labels[].name] | join(",")' "$GITHUB_EVENT_PATH")
           echo "labels=$labels" >> "$GITHUB_OUTPUT"
           echo "actor=$ACTOR" >> "$GITHUB_OUTPUT"
@@ -55,14 +95,33 @@ jobs:
           echo "Labels: $labels"
           echo "Author association: $ASSOCIATION"
 
-      - name: Enforce speaker path contract
+      - name: Enforce speaker path and checklist contract
         env:
           ACTOR: ${{ steps.meta.outputs.actor }}
           LABELS: ${{ steps.meta.outputs.labels }}
           ASSOCIATION: ${{ steps.meta.outputs.association }}
         run: |
-          python .github/scripts/verify_speaker_pr.py \
-            --actor "$ACTOR" \
-            --labels "$LABELS" \
-            --association "$ASSOCIATION" \
+          if [ -f ".trusted-ci/.github/scripts/verify_speaker_pr.py" ]; then
+            script=".trusted-ci/.github/scripts/verify_speaker_pr.py"
+            codeowners=".trusted-ci/.github/CODEOWNERS"
+            template=".trusted-ci/.github/PULL_REQUEST_TEMPLATE.md"
+          else
+            script=".github/scripts/verify_speaker_pr.py"
+            codeowners=".github/CODEOWNERS"
+            template=".github/PULL_REQUEST_TEMPLATE.md"
+          fi
+
+          args=(
+            --actor "$ACTOR"
+            --labels "$LABELS"
+            --association "$ASSOCIATION"
             --files-from /tmp/changed-files.txt
+            --codeowners "$codeowners"
+          )
+          if grep -q -- '--pr-body-from' "$script"; then
+            args+=(--pr-body-from /tmp/pr-body.md)
+          fi
+          if grep -q -- '--template' "$script" && [ -f "$template" ]; then
+            args+=(--template "$template")
+          fi
+          python "$script" "${args[@]}"

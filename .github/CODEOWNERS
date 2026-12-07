@@ -1,13 +1,14 @@
-# Maintainers review event-level files. Speaker folders are owned by the
-# submitting speaker; CI enforces that contract in verify-speaker-pr.yml.
+# Maintainers review all PRs via CODEOWNERS so every PR enters the GitHub PR Inbox.
+# GitHub ignores bare org handles (@HackerspaceMumbai), so list individual maintainer
+# logins and/or an explicit @org/team slug with write access to the repository.
 
-* @HackerspaceMumbai
+* @indcoder @HackerspaceMumbai/maintainers
 
-events/**/event.yml @HackerspaceMumbai
-events/**/README.md @HackerspaceMumbai
-events/**/agenda.md @HackerspaceMumbai
-events/**/recap.md @HackerspaceMumbai
-events/**/contributors.md @HackerspaceMumbai
-.github/ @HackerspaceMumbai
-schema/ @HackerspaceMumbai
-docs/ @HackerspaceMumbai
+events/**/event.yml @indcoder @HackerspaceMumbai/maintainers
+events/**/README.md @indcoder @HackerspaceMumbai/maintainers
+events/**/agenda.md @indcoder @HackerspaceMumbai/maintainers
+events/**/recap.md @indcoder @HackerspaceMumbai/maintainers
+events/**/contributors.md @indcoder @HackerspaceMumbai/maintainers
+.github/ @indcoder @HackerspaceMumbai/maintainers
+schema/ @indcoder @HackerspaceMumbai/maintainers
+docs/ @indcoder @HackerspaceMumbai/maintainers

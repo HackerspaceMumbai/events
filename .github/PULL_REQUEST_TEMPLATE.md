@@ -16,14 +16,14 @@
 
 - [ ] Used sparse checkout (or GitHub Web UI)
 - [ ] Modified only the target event directory (`speakers/<my-handle>/**`)
-- [ ] Added no raw images, videos, or files larger than 500 KB
+- [ ] Added no raw images, videos, or archives; any local `.pdf`/`.pptx` files live under `speakers/<my-handle>/assets/` and are 25 MB or smaller (all other files 500 KB or smaller)
 - [ ] Folder name matches my GitHub username
 - [ ] I did not edit `event.yml`, `README.md`, `agenda.md`, `recap.md`, `contributors.md`, `.github/`, root files, or another speaker's folder
 - [ ] My first session uses the top-level `sessionTitle:` and resource fields; each additional session has its own entry under `additionalSessions:`
 - [ ] Each session's available `slides:`, `repository:`, and/or `recording:` URLs are in its YAML frontmatter (not only the Markdown body)
 - [ ] Each `sessionTitle:` matches the title in the event's `agenda.md` exactly, and no session is listed twice
-- [ ] For a co-presented session: I listed the other presenters' GitHub usernames (not mine) in that session's `coSpeakers:`, and I have asked them (cc `@handle`) to add the same title and list me in their own `speaker.md` PR
-- [ ] Slides, demos, and recordings use durable `https://` links (no `.pdf`, `.pptx`, `.jpg`, `.png`, `.mp4`, or `.zip` binaries committed to git)
+- [ ] For a co-presented session (or N/A if solo): I listed the other presenters' GitHub usernames (not mine) in that session's `coSpeakers:`, and I have asked them (cc `@handle`) to add the same title and list me in their own `speaker.md` PR
+- [ ] Slides, demos, and recordings use durable `https://` links (or local `.pdf`/`.pptx` files <= 25 MB under `speakers/<my-handle>/assets/` only; no images, videos, or archives committed to git)
 - [ ] I understand Hackmum currently reads only the top-level session; `additionalSessions` and `coSpeakers` require the website importer update that is in progress
 - [ ] I have requested at least one reviewer
 

@@ -151,7 +151,7 @@ Consumers should treat the set `{owner} ∪ coSpeakers` across files with matchi
 
 Errors (fail the PR):
 
-- Frontmatter syntax, a non-empty first-session `sessionTitle`, and the structure, titles, and HTTPS resource URLs of `additionalSessions`. Existing top-level resource fields are not newly restricted.
+- Frontmatter syntax, a non-empty first-session `sessionTitle`, and the structure, titles, and `https://` resource URLs (`slides`, `repository`, `recording`) of both the first session and `additionalSessions`.
 - `coSpeakers` must be a list of valid GitHub usernames, must not include the file owner, and must not repeat a handle.
 - No duplicate `sessionTitle` within one speaker file.
 
@@ -177,7 +177,7 @@ repository: https://github.com/...
 recording: https://youtube.com/...
 ```
 
-Allow local files only when a public host is not available. Put them under
+Allow local `.pdf` or `.pptx` files only when a public host is not available. Put them under
 `speakers/<github-handle>/assets/` (for example `assets/slides.pdf`), not beside
 `speaker.md`. Use distinct names or subfolders for files from different sessions.
 At the speaker folder root, CI allows only `speaker.md`, optional
@@ -185,7 +185,7 @@ At the speaker folder root, CI allows only `speaker.md`, optional
 session binaries (PDF, PPTX, ZIP, video, and similar) or any other file are
 placed at the speaker root.
 
-Maximum recommended size: **25 MB**. CI emits a warning when an added or changed file exceeds that size. It does not fail the build for size alone.
+Maximum size: **25 MB** for `.pdf`/`.pptx` files under `speakers/<github-handle>/assets/` (enforced by `Archive Guardian`; `validate_event_metadata.py` also emits a warning above 25 MB). All other added or modified files are capped at **500 KB**, and images/videos/archives are blocked.
 
 Keep secrets, attendee lists, and private contact data out of git.
 
