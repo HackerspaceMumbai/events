@@ -51,7 +51,7 @@ Put each session's durable `https://` URLs in its own YAML frontmatter fields `s
 
 Hackmum currently reads only the top-level session and its resources. Support for `additionalSessions` and `coSpeakers` is being added to its importer; until it ships, those sessions are preserved in the archive but may not appear on the website. Markdown body links are not published automatically.
 
-Use durable public `https://` hosts—do **not** commit binary files (`.jpg`, `.png`, `.webp`, `.pdf`, `.pptx`, `.mp4`, `.zip`, etc.) or any file larger than 500 KB, as CI (`Archive Guardian`) blocks them:
+Use durable public `https://` hosts—do **not** commit images, videos, archives, or non-asset files larger than 500 KB (`Archive Guardian` blocks them). If a public host is unavailable, local `.pdf`/`.pptx` decks (`<= 25 MB`) may be placed only under `speakers/<your-github-handle>/assets/`:
 
 - Slides: Speaker Deck, Google Slides, or similar in `slides:`
 - Code: session repository URL in `repository:`
