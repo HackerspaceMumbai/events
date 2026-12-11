@@ -6,6 +6,7 @@ card: card.jpg
 linkedin: https://www.linkedin.com/in/anshul2209
 twitter: https://x.com/anshulbansal09
 slides: https://raw.githubusercontent.com/HackerspaceMumbai/events/main/events/2026/2026-09-05-github-copilot-dev-days-mumbai/speakers/anshul2209/assets/dev-days-mumbai-deck.pdf
+recording: https://youtu.be/APOA5Qz-zig
 ---
 
 # Your Server-Rendered App Doesn't Know Who It's Talking To
